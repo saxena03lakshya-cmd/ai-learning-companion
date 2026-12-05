@@ -13,7 +13,7 @@ function makeRequest(body: unknown) {
 
 describe('POST /api/tutor & GET /api/health integration', () => {
   it('returns 200 healthy from GET /api/health', async () => {
-    const res = await healthGet();
+    const res = await healthGet(new Request('http://localhost:3000/api/health'));
     expect(res.status).toBe(200);
     const data = await res.json();
     expect(data.ok).toBe(true);

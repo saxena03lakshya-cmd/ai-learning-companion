@@ -118,7 +118,9 @@ async function callGeminiWithTimeout(
             responseMimeType: 'application/json',
             responseSchema: geminiResponseSchema,
             temperature: 0.3,
-            thinkingConfig: { thinkingBudget: 0 },
+            ...(model.startsWith('gemini-2.5')
+              ? { thinkingConfig: { thinkingBudget: 0 } }
+              : {}),
           },
         });
       } catch (err) {

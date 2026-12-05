@@ -20,32 +20,67 @@ interface AlertStyle {
   badgeClass: string;
 }
 
+function CartoonCloud({
+  className = '',
+  width = 210,
+}: {
+  className?: string;
+  width?: number;
+}) {
+  return (
+    <svg
+      width={width}
+      height={Math.round(width * 0.44)}
+      viewBox="0 0 220 96"
+      fill="none"
+      aria-hidden="true"
+      className={className}
+    >
+      <path
+        d="M28 76C15 76 8 68 10 57C12 46 24 41 36 44C42 26 62 16 84 22C94 10 116 7 132 18C149 11 172 20 179 38C194 37 208 46 209 59C210 70 200 76 186 76H28Z"
+        fill="#F8F3CA"
+        stroke="#1A1817"
+        strokeWidth="3"
+        strokeLinejoin="round"
+      />
+      {/* Subtle hand-drawn comic hatch texture inside the cloud */}
+      <path
+        d="M58 58H82M62 63H76M118 42H144M124 47H138M156 62H180"
+        stroke="#1A1817"
+        strokeOpacity="0.28"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
 function getActionBadge(action?: TutorAction): { label: string; className: string } | null {
   switch (action) {
     case 'accept_correct':
       return {
         label: 'Correct Trace',
-        className: 'bg-[#c4f4d0] text-black border-black/20',
+        className: 'bg-[#c4f4d0] text-black border-black/25',
       };
     case 'ask_clarification':
       return {
         label: 'Clarifying Question',
-        className: 'bg-[#ffea9f] text-black border-black/20',
+        className: 'bg-[#f8f3ca] text-black border-black/25',
       };
     case 'give_hint':
       return {
         label: 'Progressive Hint',
-        className: 'bg-[#ffca0b] text-black border-black/25',
+        className: 'bg-[#ffca0b] text-black border-black/30',
       };
     case 'redirect':
       return {
         label: 'Guardrail Redirect',
-        className: 'bg-[#f2f2f2] text-[#374151] border-black/20',
+        className: 'bg-[#f2f2f2] text-[#374151] border-black/25',
       };
     case 'reveal_solution':
       return {
         label: 'Worked Solution',
-        className: 'bg-black text-[#ffca0b] border-black',
+        className: 'bg-[#215145] text-[#f8f3ca] border-black',
       };
     default:
       return null;
@@ -77,10 +112,10 @@ function getLatestAlert(action?: TutorAction, outcome?: RunState['outcome']): Al
       return {
         title: 'Neutral Clarification Requested',
         subtitle: 'Answering this does not lower your Understanding Level.',
-        iconBg: 'bg-[#ffea9f]',
+        iconBg: 'bg-[#f8f3ca]',
         emoji: '🤨',
         badgeText: 'Clarify',
-        badgeClass: 'bg-[#ffea9f] text-black',
+        badgeClass: 'bg-[#f8f3ca] text-black',
       };
     case 'redirect':
       return {
@@ -101,7 +136,7 @@ function getLatestAlert(action?: TutorAction, outcome?: RunState['outcome']): Al
         iconBg: 'bg-[#ffea9f]',
         emoji: '🎉',
         badgeText: 'Solution',
-        badgeClass: 'bg-black text-[#ffca0b]',
+        badgeClass: 'bg-[#c9373d] text-white',
       };
   }
 }
@@ -112,19 +147,19 @@ function getSummaryTheme(label: UnderstandingLabel) {
       return {
         iconBg: 'bg-[#c4f4d0]',
         emoji: '🎉',
-        pill: 'bg-[#c4f4d0] text-black border-2 border-black/15',
+        pill: 'bg-[#c4f4d0] text-black border-2 border-black/20',
       };
     case 'Developing':
       return {
         iconBg: 'bg-[#ffea9f]',
         emoji: '👍',
-        pill: 'bg-[#ffca0b] text-black border-2 border-black/15',
+        pill: 'bg-[#ffca0b] text-black border-2 border-black/20',
       };
     case 'Getting Started':
       return {
-        iconBg: 'bg-[#ffea9f]',
+        iconBg: 'bg-[#f8f3ca]',
         emoji: '📘',
-        pill: 'bg-[#f2f2f2] text-black border-2 border-black/15',
+        pill: 'bg-[#f2f2f2] text-black border-2 border-black/20',
       };
   }
 }
@@ -187,10 +222,41 @@ export default function HomePage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#f5f5f5] text-black">
-      {/* Bold #FFCA0B Figma Cover-Inspired Top Accent Banner */}
-      <header className="border-b-2 border-black bg-[#ffca0b]">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-5 px-4 py-5 sm:px-6">
+    <div className="relative flex min-h-screen flex-col overflow-x-hidden text-[#1a1817]">
+      {/* Cartoon Sky & Floating Comic Clouds Backdrop */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
+      >
+        <CartoonCloud
+          width={230}
+          className="cloud-drift-1 absolute left-[4%] top-4 opacity-95"
+        />
+        <CartoonCloud
+          width={180}
+          className="cloud-drift-2 absolute left-[36%] top-2 hidden opacity-90 md:block"
+        />
+        <CartoonCloud
+          width={240}
+          className="cloud-drift-1 absolute right-[5%] top-5 opacity-95"
+        />
+        <CartoonCloud
+          width={150}
+          className="cloud-drift-2 absolute left-[18%] top-32 opacity-75"
+        />
+        <CartoonCloud
+          width={165}
+          className="cloud-drift-1 absolute right-[24%] top-28 hidden opacity-75 lg:block"
+        />
+
+        {/* Illustrated Street Sidewalk & Horizon Ground Line */}
+        <div className="absolute inset-x-0 bottom-0 h-16 border-t-2 border-[#1a1817] bg-[#d6d0c0]" />
+        <div className="absolute inset-x-0 bottom-16 h-4 border-t-2 border-[#1a1817] bg-[#8d7f6a]/55" />
+      </div>
+
+      {/* Sky-Zone Header with Enlarged 3D Cube & Bold Display Title */}
+      <header className="relative z-10 pt-5 pb-3">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-5 px-4 sm:px-6">
           <div className="flex items-center gap-5">
             {/* Enlarged True CSS 3D Interactive Rotating Cube (76x76) */}
             <div className="cube-wrapper shrink-0" aria-hidden="true">
@@ -210,34 +276,34 @@ export default function HomePage() {
               <div className="cube-shadow" />
             </div>
 
-            <div>
+            <div className="rounded-[16px] border-2 border-[#1a1817] bg-[#faf4dc]/95 px-5 py-3 shadow-[6px_6px_0px_rgba(26,24,23,0.2)]">
               <div className="flex flex-wrap items-center gap-3">
-                <h1 className="font-display text-2xl font-extrabold tracking-[-0.03em] text-black sm:text-3xl">
+                <h1 className="font-display text-2xl font-extrabold tracking-[-0.03em] text-[#1a1817] sm:text-3xl">
                   AI Learning Companion
                 </h1>
-                <span className="font-display rounded-[10px] bg-black px-3 py-1 text-xs font-extrabold tracking-tight text-[#ffca0b]">
+                <span className="font-display rounded-[10px] border border-[#1a1817] bg-[#c9373d] px-3 py-1 text-xs font-extrabold tracking-tight text-white">
                   Teach, Don&apos;t Tell
                 </span>
               </div>
-              <p className="mt-1 text-sm font-semibold text-black/80">
+              <p className="mt-1 text-sm font-semibold text-[#4b3e33]">
                 Socratic Binary Search Tutor · Progressive Hints &amp; Live Evaluation
               </p>
             </div>
           </div>
 
-          {/* Floating Bold Counter Chips */}
+          {/* Floating Bold Status Counter Chips */}
           <div className="font-display flex flex-wrap items-center gap-2.5 text-xs font-bold tracking-tight">
-            <span className="rounded-[12px] border-2 border-black bg-white px-3.5 py-1.5 text-black shadow-[3px_3px_0px_#000]">
+            <span className="rounded-[12px] border-2 border-[#1a1817] bg-white px-3.5 py-1.5 text-black shadow-[3px_3px_0px_#1a1817]">
               Turn {runState.turnCount} / {MAX_TURNS}
             </span>
-            <span className="rounded-[12px] border-2 border-black bg-[#ffea9f] px-3.5 py-1.5 text-black shadow-[3px_3px_0px_#000]">
+            <span className="rounded-[12px] border-2 border-[#1a1817] bg-[#ffea9f] px-3.5 py-1.5 text-black shadow-[3px_3px_0px_#1a1817]">
               Hints {runState.hintsUsed} / {maxHints}
             </span>
-            <span className="rounded-[12px] border-2 border-black bg-[#f2f2f2] px-3.5 py-1.5 text-black shadow-[3px_3px_0px_#000]">
+            <span className="rounded-[12px] border-2 border-[#1a1817] bg-[#f8f3ca] px-3.5 py-1.5 text-black shadow-[3px_3px_0px_#1a1817]">
               Clarification: {runState.clarificationUsed ? 'Used' : 'Available'}
             </span>
             {runState.usedFallback && (
-              <span className="rounded-[12px] border-2 border-black bg-black px-3.5 py-1.5 text-[#ffca0b] shadow-[3px_3px_0px_rgba(0,0,0,0.3)]">
+              <span className="rounded-[12px] border-2 border-[#1a1817] bg-[#215145] px-3.5 py-1.5 text-[#f8f3ca] shadow-[3px_3px_0px_#1a1817]">
                 Fallback Mode
               </span>
             )}
@@ -245,104 +311,127 @@ export default function HomePage() {
         </div>
       </header>
 
-      {/* Main 2-column Workspace */}
-      <main className="mx-auto grid max-w-6xl grid-cols-1 gap-7 px-4 py-8 sm:px-6 lg:grid-cols-12">
-        {/* Left Column: Practice Problem Modal Card + Concept Card Alert */}
+      {/* Main Two-Building Comic Street Workspace */}
+      <main className="relative z-10 mx-auto grid w-full max-w-6xl flex-1 grid-cols-1 items-start gap-7 px-4 py-6 sm:px-6 lg:grid-cols-12">
+        {/* BUILDING 1 (Left): Warm Terracotta Study House */}
         <section
           aria-label="Practice Problem and Concept Card"
           className="space-y-6 lg:col-span-5"
         >
-          {/* Practice Problem Card */}
-          <div className="figma-card p-6 sm:p-7">
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex items-center gap-3.5">
-                <div className="flex h-13 w-13 shrink-0 items-center justify-center rounded-[10px] border border-black/10 bg-[#ffea9f] text-2xl">
-                  🎯
-                </div>
-                <div>
-                  <h2 className="font-display text-xl font-extrabold tracking-[-0.02em] text-black">
-                    Practice Problem
-                  </h2>
-                  <p className="mt-0.5 text-xs font-medium text-black/65">
-                    Sorted 0-indexed array · Distinct elements
-                  </p>
-                </div>
+          <div className="building-shell building-terracotta-facade">
+            {/* Cream Stone Cornice Roof Ledge */}
+            <div className="building-cornice flex items-center justify-between px-5 py-2.5">
+              <div className="flex items-center gap-2">
+                <span className="inline-block h-2.5 w-2.5 rounded-full border border-black bg-[#d4942a]" />
+                <span className="font-display text-xs font-extrabold uppercase tracking-wider text-[#4b3e33]">
+                  Study House · Binary Search
+                </span>
               </div>
-
-              {/* 3D Claymorphic Target Badge */}
-              <div className="clay-3d-badge font-display shrink-0 rounded-[12px] px-3.5 py-1.5 text-xs font-extrabold tracking-tight text-black">
-                Target: {TARGET_ELEMENT}
-              </div>
-            </div>
-
-            <div className="mt-5 flex items-center justify-between text-xs font-bold tracking-tight text-[#374151]">
-              <span>Interactive 3D Array Deck</span>
-              <span className="rounded-md bg-[#f2f2f2] px-2 py-0.5 font-mono text-[11px] font-bold text-black">
-                {inspectedIdx !== null
-                  ? `array[${inspectedIdx}] = ${PRACTICE_ARRAY[inspectedIdx]}`
-                  : 'Click a tile to inspect'}
+              <span className="font-mono text-[11px] font-bold text-[#6e5a49]">
+                NO. 1102
               </span>
             </div>
 
-            {/* 3D Keycap Tiles */}
-            <div className="mt-3 grid grid-cols-9 gap-1.5 text-center">
-              {PRACTICE_ARRAY.map((val, idx) => {
-                const isRevealedTarget = isCompleted && idx === 5;
-                const isInspected = inspectedIdx === idx;
+            {/* Brick Interior Framing High-Contrast White Card Window */}
+            <div className="p-4 sm:p-5">
+              <div className="figma-card p-5 sm:p-6">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-3.5">
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[10px] border-2 border-[#1a1817] bg-[#ffea9f] text-2xl shadow-[2px_2px_0px_#1a1817]">
+                      🏮
+                    </div>
+                    <div>
+                      <h2 className="font-display text-xl font-extrabold tracking-[-0.02em] text-black">
+                        Practice Problem
+                      </h2>
+                      <p className="mt-0.5 text-xs font-medium text-black/65">
+                        Sorted 0-indexed array · Distinct elements
+                      </p>
+                    </div>
+                  </div>
 
-                return (
-                  <button
-                    key={idx}
-                    type="button"
-                    onClick={() => setInspectedIdx(idx)}
-                    aria-label={`Index ${idx}, value ${val}`}
-                    className={`flex flex-col items-center rounded-[10px] border-2 border-black px-1 py-2 transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-black ${
-                      isRevealedTarget
-                        ? 'tile-keycap-found -translate-y-0.5 border-emerald-700 bg-[#c4f4d0] text-black'
-                        : isInspected
-                          ? 'tile-keycap -translate-y-0.5 bg-[#ffea9f] text-black'
-                          : 'tile-keycap bg-white text-black hover:-translate-y-1 hover:bg-[#ffea9f]/45 active:translate-y-0.5'
-                    }`}
-                  >
-                    <span className="text-[11px] font-bold text-[#4f4f4f]">
-                      {idx}
-                    </span>
-                    <span className="font-mono text-base font-extrabold text-black">
-                      {val}
-                    </span>
-                  </button>
-                );
-              })}
+                  {/* 3D Claymorphic Target Badge */}
+                  <div className="clay-3d-badge font-display shrink-0 rounded-[12px] px-3.5 py-1.5 text-xs font-extrabold tracking-tight text-black">
+                    Target: {TARGET_ELEMENT}
+                  </div>
+                </div>
+
+                <div className="mt-5 flex items-center justify-between text-xs font-bold tracking-tight text-[#374151]">
+                  <span>Window-Pane 3D Array</span>
+                  <span className="rounded-md border border-black/15 bg-[#f8f3ca] px-2.5 py-0.5 font-mono text-[11px] font-bold text-black">
+                    {inspectedIdx !== null
+                      ? `array[${inspectedIdx}] = ${PRACTICE_ARRAY[inspectedIdx]}`
+                      : 'Click a tile to inspect'}
+                  </span>
+                </div>
+
+                {/* 3D Keycap Tiles Styled Like Illuminated Window Panes */}
+                <div className="mt-3 grid grid-cols-9 gap-1.5 text-center">
+                  {PRACTICE_ARRAY.map((val, idx) => {
+                    const isRevealedTarget = isCompleted && idx === 5;
+                    const isInspected = inspectedIdx === idx;
+
+                    return (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={() => setInspectedIdx(idx)}
+                        aria-label={`Index ${idx}, value ${val}`}
+                        className={`flex flex-col items-center rounded-[10px] border-2 border-[#1a1817] px-1 py-2 transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-black ${
+                          isRevealedTarget
+                            ? 'tile-keycap-found -translate-y-0.5 border-emerald-700 bg-[#c4f4d0] text-black'
+                            : isInspected
+                              ? 'tile-keycap -translate-y-0.5 bg-[#ffea9f] text-black'
+                              : 'tile-keycap bg-[#fcfaf2] text-black hover:-translate-y-1 hover:bg-[#ffea9f]/65 active:translate-y-0.5'
+                        }`}
+                      >
+                        <span className="text-[11px] font-bold text-[#4f4f4f]">
+                          {idx}
+                        </span>
+                        <span className="font-mono text-base font-extrabold text-black">
+                          {val}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Task Checklist */}
+                <div className="mt-5 rounded-[14px] border border-black/15 bg-[#faf7ee] p-4 text-xs text-black">
+                  <p className="font-display text-sm font-extrabold tracking-tight text-black">
+                    Explain how Binary Search locates {TARGET_ELEMENT}:
+                  </p>
+                  <ol className="mt-2.5 list-inside list-decimal space-y-1.5 font-medium text-black/80">
+                    <li>
+                      Initial values of <code className="rounded bg-white px-1 py-0.5 font-mono font-bold text-black">low</code> and{' '}
+                      <code className="rounded bg-white px-1 py-0.5 font-mono font-bold text-black">high</code>.
+                    </li>
+                    <li>
+                      The <code className="rounded bg-white px-1 py-0.5 font-mono font-bold text-black">mid</code> index and{' '}
+                      <code className="rounded bg-white px-1 py-0.5 font-mono font-bold text-black">array[mid]</code> in every iteration.
+                    </li>
+                    <li>
+                      How <code className="rounded bg-white px-1 py-0.5 font-mono font-bold text-black">low</code> or{' '}
+                      <code className="rounded bg-white px-1 py-0.5 font-mono font-bold text-black">high</code> changes after each comparison.
+                    </li>
+                    <li>The final index where the target is found.</li>
+                    <li>The number of middle elements inspected.</li>
+                  </ol>
+                </div>
+              </div>
             </div>
 
-            {/* Task Checklist */}
-            <div className="mt-6 rounded-[14px] border border-black/10 bg-[#f5f5f5] p-4 text-xs text-black">
-              <p className="font-display text-sm font-extrabold tracking-tight text-black">
-                Explain how Binary Search locates {TARGET_ELEMENT}:
-              </p>
-              <ol className="mt-2.5 list-inside list-decimal space-y-1.5 font-medium text-black/80">
-                <li>
-                  Initial values of <code className="rounded bg-white px-1 py-0.5 font-mono font-bold text-black">low</code> and{' '}
-                  <code className="rounded bg-white px-1 py-0.5 font-mono font-bold text-black">high</code>.
-                </li>
-                <li>
-                  The <code className="rounded bg-white px-1 py-0.5 font-mono font-bold text-black">mid</code> index and{' '}
-                  <code className="rounded bg-white px-1 py-0.5 font-mono font-bold text-black">array[mid]</code> in every iteration.
-                </li>
-                <li>
-                  How <code className="rounded bg-white px-1 py-0.5 font-mono font-bold text-black">low</code> or{' '}
-                  <code className="rounded bg-white px-1 py-0.5 font-mono font-bold text-black">high</code> changes after each comparison.
-                </li>
-                <li>The final index where the target is found.</li>
-                <li>The number of middle elements inspected.</li>
-              </ol>
+            {/* Terracotta Lower Entry Trim */}
+            <div className="flex items-center justify-between border-t-2 border-[#1a1817] bg-[#7c3c27] px-5 py-2.5 text-[11px] font-bold text-[#f8f3ca]">
+              <span>🌳 Golden Canopy · 0-Indexed</span>
+              <span>O(log n) Time · O(1) Space</span>
             </div>
           </div>
 
-          {/* Figma Alert-Style Concept Card Trigger */}
+          {/* Cozy Doorway Concept Card Bar */}
           <div className="figma-alert-sm flex items-center justify-between gap-4 p-4">
             <div className="flex items-center gap-3.5">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[8px] border border-black/10 bg-[#ffea9f] text-xl">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[8px] border-2 border-[#1a1817] bg-[#527d73] text-xl text-white">
                 📘
               </div>
               <div>
@@ -357,241 +446,258 @@ export default function HomePage() {
             <button
               type="button"
               onClick={() => setShowConceptModal(true)}
-              className="font-display shrink-0 rounded-[12px] border border-black/15 bg-[#f2f2f2] px-4 py-2.5 text-sm font-bold text-black transition hover:bg-[#e5e5e5] active:translate-y-0.5"
+              className="font-display shrink-0 rounded-[10px] border-2 border-[#1a1817] bg-[#f8f3ca] px-4 py-2 text-sm font-extrabold text-black shadow-[2px_2px_0px_#1a1817] transition hover:bg-[#ffca0b] active:translate-y-0.5"
             >
               Open
             </button>
           </div>
         </section>
 
-        {/* Right Column: Main Tutoring Popup Card */}
+        {/* BUILDING 2 (Right): Forest-Teal Bookshop Tutor */}
         <section
           aria-label="Tutoring Session"
-          className="figma-card flex flex-col overflow-hidden lg:col-span-7"
+          className="building-shell building-teal-facade flex flex-col lg:col-span-7"
         >
-          {/* Bold Figma Alert Header Strip */}
-          {latestAlert ? (
-            <div
-              role="status"
-              className="flex items-center justify-between gap-4 border-b border-black/10 bg-white px-6 py-4"
-            >
-              <div className="flex items-center gap-4">
-                <div
-                  className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-[10px] border border-black/10 text-2xl ${latestAlert.iconBg}`}
-                >
-                  {latestAlert.emoji}
-                </div>
-                <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <p className="font-display text-lg font-extrabold tracking-tight text-black">
-                      {latestAlert.title}
-                    </p>
-                    <span
-                      className={`font-display rounded-[8px] border border-black/10 px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wide ${latestAlert.badgeClass}`}
-                    >
-                      {latestAlert.badgeText}
-                    </span>
-                  </div>
-                  <p className="mt-0.5 text-xs font-medium text-black/65">
-                    {latestAlert.subtitle}
-                  </p>
-                </div>
-              </div>
+          {/* Cream Stone Cornice Roof + Crimson Shop Awning */}
+          <div className="building-cornice flex items-center justify-between px-5 py-2.5">
+            <div className="flex items-center gap-2">
+              <span className="inline-block h-2.5 w-2.5 rounded-full border border-black bg-[#215145]" />
+              <span className="font-display text-xs font-extrabold uppercase tracking-wider text-[#215145]">
+                1104 Tutor&apos;s Bookshop
+              </span>
             </div>
-          ) : (
-            <div className="flex items-center gap-4 border-b border-black/10 bg-white px-6 py-4">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[10px] border border-black/10 bg-[#ffea9f] text-2xl">
-                👍
-              </div>
-              <div>
-                <p className="font-display text-lg font-extrabold tracking-tight text-black">
-                  Socratic Tutoring Session Ready
-                </p>
-                <p className="mt-0.5 text-xs font-medium text-black/65">
-                  Submit your trace below — up to 3 turns and 2 progressive hints.
-                </p>
-              </div>
-            </div>
-          )}
-
-          {/* Conversation Thread */}
-          <div
-            className="flex-1 space-y-4 overflow-y-auto bg-[#fafafa] p-6"
-            style={{ minHeight: '320px', maxHeight: '480px' }}
-          >
-            {runState.messages.length === 0 ? (
-              <div className="rounded-[14px] border-2 border-dashed border-black/20 bg-white p-5 text-sm text-black">
-                <p className="font-display text-base font-extrabold tracking-tight text-black">
-                  Ready to discover Binary Search?
-                </p>
-                <p className="mt-1.5 font-medium leading-relaxed text-black/70">
-                  Write your explanation of how Binary Search locates{' '}
-                  <strong className="font-extrabold text-black">{TARGET_ELEMENT}</strong> in the
-                  array on the left. Include <code className="font-mono font-bold">low</code>,{' '}
-                  <code className="font-mono font-bold">high</code>, <code className="font-mono font-bold">mid</code>, updates,
-                  final index, and middle elements inspected.
-                </p>
-              </div>
-            ) : (
-              runState.messages.map((msg, i) => {
-                const isLearner = msg.role === 'learner';
-                const badge = !isLearner ? getActionBadge(msg.action) : null;
-
-                return (
-                  <div
-                    key={i}
-                    className={`modal-pop flex flex-col ${
-                      isLearner ? 'items-end' : 'items-start'
-                    }`}
-                  >
-                    <div className="mb-1.5 flex items-center gap-2 text-xs text-[#4f4f4f]">
-                      <span className="font-display font-extrabold text-black">
-                        {isLearner ? 'You' : 'AI Tutor'}
-                        {msg.turn ? ` · Turn ${msg.turn}` : ''}
-                      </span>
-                      {badge && (
-                        <span
-                          className={`font-display rounded-[8px] border px-2.5 py-0.5 text-[11px] font-bold ${badge.className}`}
-                        >
-                          {badge.label}
-                        </span>
-                      )}
-                    </div>
-                    <div
-                      className={`max-w-[90%] whitespace-pre-wrap rounded-[14px] px-4 py-3.5 text-sm font-medium leading-relaxed ${
-                        isLearner
-                          ? 'bg-black text-[#f5f5f5]'
-                          : 'border border-black/15 bg-white text-black shadow-sm'
-                      }`}
-                    >
-                      {msg.content}
-                    </div>
-                  </div>
-                );
-              })
-            )}
-
-            {isLoading && (
-              <div className="flex items-start">
-                <div className="font-display rounded-[12px] border border-black/15 bg-white px-4 py-3 text-sm font-bold text-[#374151]">
-                  Evaluating your Binary Search trace...
-                </div>
-              </div>
-            )}
+            <span className="rounded-[6px] border border-[#1a1817] bg-[#c9373d] px-2.5 py-0.5 font-display text-[10px] font-extrabold uppercase tracking-wider text-white">
+              Open · Socratic AI
+            </span>
           </div>
 
-          {/* Bold Understanding Summary Result Modal Card */}
-          {isCompleted && runState.summary && (() => {
-            const theme = getSummaryTheme(runState.summary.label);
-            return (
-              <div className="modal-pop border-t border-black/10 bg-white p-6 sm:p-7">
-                <div className="flex flex-col items-center text-center">
-                  <div
-                    className={`flex h-18 w-18 items-center justify-center rounded-full border-2 border-black/15 text-3xl shadow-sm ${theme.iconBg}`}
-                  >
-                    {theme.emoji}
-                  </div>
-
-                  <h3 className="font-display mt-4 text-2xl font-extrabold tracking-[-0.02em] text-black">
-                    Understanding Summary
-                  </h3>
-
-                  <span
-                    className={`font-display mt-2.5 rounded-[12px] px-4 py-1 text-xs font-extrabold tracking-tight ${theme.pill}`}
-                  >
-                    {runState.summary.label}
-                  </span>
-
-                  <p className="mt-3 max-w-lg text-sm font-medium leading-relaxed text-black/75">
-                    {runState.summary.explanation}
-                  </p>
-                </div>
-
-                <div className="mt-5 rounded-[14px] border border-black/15 bg-[#f5f5f5] p-4 text-sm text-black">
-                  <span className="font-display font-extrabold">Recommended Next Step: </span>
-                  <span className="font-medium text-[#374151]">
-                    {runState.summary.nextStep}
-                  </span>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={handleStartNewRun}
-                  className="font-display mt-5 h-12 w-full rounded-[10px] border-2 border-black bg-black px-5 text-base font-bold tracking-tight text-[#f5f5f5] transition hover:-translate-y-0.5 hover:bg-black/90 active:translate-y-0.5"
-                >
-                  Start New Run
-                </button>
-              </div>
-            );
-          })()}
-
-          {/* Active Input Form */}
-          {!isCompleted && (
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                submitTurn(false);
-              }}
-              className="border-t border-black/10 bg-white p-6"
-            >
-              {errorMsg && (
+          <div className="p-4 sm:p-5">
+            <div className="figma-card flex flex-col overflow-hidden">
+              {/* Bold Figma Alert Header Strip */}
+              {latestAlert ? (
                 <div
-                  role="alert"
-                  className="mb-3 rounded-[10px] border border-black/20 bg-[#ffea9f] px-3.5 py-2 text-xs font-bold text-black"
+                  role="status"
+                  className="flex items-center justify-between gap-4 border-b-2 border-[#1a1817]/15 bg-white px-6 py-4"
                 >
-                  {errorMsg}
+                  <div className="flex items-center gap-4">
+                    <div
+                      className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-[10px] border-2 border-[#1a1817] text-2xl ${latestAlert.iconBg}`}
+                    >
+                      {latestAlert.emoji}
+                    </div>
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="font-display text-lg font-extrabold tracking-tight text-black">
+                          {latestAlert.title}
+                        </p>
+                        <span
+                          className={`font-display rounded-[8px] border border-[#1a1817]/20 px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wide ${latestAlert.badgeClass}`}
+                        >
+                          {latestAlert.badgeText}
+                        </span>
+                      </div>
+                      <p className="mt-0.5 text-xs font-medium text-black/70">
+                        {latestAlert.subtitle}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="flex items-center gap-4 border-b-2 border-[#1a1817]/15 bg-white px-6 py-4">
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[10px] border-2 border-[#1a1817] bg-[#ffea9f] text-2xl">
+                    👍
+                  </div>
+                  <div>
+                    <p className="font-display text-lg font-extrabold tracking-tight text-black">
+                      Socratic Tutoring Session Ready
+                    </p>
+                    <p className="mt-0.5 text-xs font-medium text-black/70">
+                      Submit your trace below — up to 3 turns and 2 progressive hints.
+                    </p>
+                  </div>
                 </div>
               )}
 
-              <div className="mb-2 flex items-center justify-between">
-                <label
-                  htmlFor="learner-input"
-                  className="font-display text-sm font-bold text-black"
-                >
-                  Your Binary Search trace
-                </label>
-                <span className="text-xs font-semibold text-[#6b7280]">
-                  Ctrl/Cmd + Enter · {input.length}/4000
-                </span>
+              {/* High-Contrast Conversation Thread */}
+              <div
+                className="flex-1 space-y-4 overflow-y-auto bg-[#fcfaf2] p-6"
+                style={{ minHeight: '320px', maxHeight: '460px' }}
+              >
+                {runState.messages.length === 0 ? (
+                  <div className="rounded-[14px] border-2 border-dashed border-[#1a1817]/25 bg-white p-5 text-sm text-black">
+                    <p className="font-display text-base font-extrabold tracking-tight text-black">
+                      Step onto the porch &amp; trace Binary Search!
+                    </p>
+                    <p className="mt-1.5 font-medium leading-relaxed text-black/75">
+                      Write your explanation of how Binary Search locates{' '}
+                      <strong className="font-extrabold text-black">{TARGET_ELEMENT}</strong> in the
+                      array on the left. Include <code className="font-mono font-bold">low</code>,{' '}
+                      <code className="font-mono font-bold">high</code>, <code className="font-mono font-bold">mid</code>, updates,
+                      final index, and middle elements inspected.
+                    </p>
+                  </div>
+                ) : (
+                  runState.messages.map((msg, i) => {
+                    const isLearner = msg.role === 'learner';
+                    const badge = !isLearner ? getActionBadge(msg.action) : null;
+
+                    return (
+                      <div
+                        key={i}
+                        className={`modal-pop flex flex-col ${
+                          isLearner ? 'items-end' : 'items-start'
+                        }`}
+                      >
+                        <div className="mb-1.5 flex items-center gap-2 text-xs text-[#4f4f4f]">
+                          <span className="font-display font-extrabold text-black">
+                            {isLearner ? 'You' : 'AI Tutor'}
+                            {msg.turn ? ` · Turn ${msg.turn}` : ''}
+                          </span>
+                          {badge && (
+                            <span
+                              className={`font-display rounded-[8px] border px-2.5 py-0.5 text-[11px] font-bold ${badge.className}`}
+                            >
+                              {badge.label}
+                            </span>
+                          )}
+                        </div>
+                        <div
+                          className={`max-w-[90%] whitespace-pre-wrap rounded-[14px] px-4 py-3.5 text-sm font-medium leading-relaxed ${
+                            isLearner
+                              ? 'border-2 border-[#1a1817] bg-[#1a1817] text-[#fcfaf2]'
+                              : 'border-2 border-[#1a1817]/15 bg-white text-black shadow-sm'
+                          }`}
+                        >
+                          {msg.content}
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+
+                {isLoading && (
+                  <div className="flex items-start">
+                    <div className="font-display rounded-[12px] border-2 border-[#1a1817]/20 bg-white px-4 py-3 text-sm font-bold text-[#215145]">
+                      Evaluating your Binary Search trace...
+                    </div>
+                  </div>
+                )}
               </div>
 
-              <textarea
-                id="learner-input"
-                rows={3}
-                maxLength={4000}
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+              {/* Bold Understanding Summary Result Card */}
+              {isCompleted && runState.summary && (() => {
+                const theme = getSummaryTheme(runState.summary.label);
+                return (
+                  <div className="modal-pop border-t-2 border-[#1a1817]/15 bg-white p-6 sm:p-7">
+                    <div className="flex flex-col items-center text-center">
+                      <div
+                        className={`flex h-16 w-16 items-center justify-center rounded-full border-2 border-[#1a1817] text-3xl shadow-[3px_3px_0px_#1a1817] ${theme.iconBg}`}
+                      >
+                        {theme.emoji}
+                      </div>
+
+                      <h3 className="font-display mt-4 text-2xl font-extrabold tracking-[-0.02em] text-black">
+                        Understanding Summary
+                      </h3>
+
+                      <span
+                        className={`font-display mt-2.5 rounded-[12px] px-4 py-1 text-xs font-extrabold tracking-tight ${theme.pill}`}
+                      >
+                        {runState.summary.label}
+                      </span>
+
+                      <p className="mt-3 max-w-lg text-sm font-medium leading-relaxed text-black/75">
+                        {runState.summary.explanation}
+                      </p>
+                    </div>
+
+                    <div className="mt-5 rounded-[14px] border border-black/15 bg-[#faf7ee] p-4 text-sm text-black">
+                      <span className="font-display font-extrabold">Recommended Next Step: </span>
+                      <span className="font-medium text-[#374151]">
+                        {runState.summary.nextStep}
+                      </span>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={handleStartNewRun}
+                      className="font-display mt-5 h-12 w-full rounded-[10px] border-2 border-[#1a1817] bg-[#1a1817] px-5 text-base font-bold tracking-tight text-[#f8f3ca] shadow-[3px_3px_0px_#215145] transition hover:-translate-y-0.5 hover:bg-black active:translate-y-0.5"
+                    >
+                      Start New Run
+                    </button>
+                  </div>
+                );
+              })()}
+
+              {/* Active Input Form */}
+              {!isCompleted && (
+                <form
+                  onSubmit={(e) => {
                     e.preventDefault();
                     submitTurn(false);
-                  }
-                }}
-                placeholder="Write your Binary Search trace here (e.g., low = 0, high = 8, mid = 4...)"
-                disabled={isLoading}
-                className="w-full rounded-[10px] border-2 border-black bg-white px-4 py-3 text-sm font-medium text-black placeholder-[#9ca3af] focus:outline-none focus:ring-2 focus:ring-[#ffca0b] disabled:bg-[#f5f5f5]"
-              />
-
-              <div className="mt-4 flex flex-wrap items-center justify-end gap-4">
-                <button
-                  type="button"
-                  onClick={() => submitTurn(true)}
-                  disabled={isLoading}
-                  className="font-display h-12 min-w-[155px] rounded-[10px] border-2 border-black bg-white px-5 text-sm font-bold tracking-tight text-black transition hover:-translate-y-0.5 hover:bg-[#f5f5f5] active:translate-y-0.5 disabled:opacity-50"
+                  }}
+                  className="border-t-2 border-[#1a1817]/15 bg-white p-6"
                 >
-                  Show Solution
-                </button>
+                  {errorMsg && (
+                    <div
+                      role="alert"
+                      className="mb-3 rounded-[10px] border-2 border-[#1a1817] bg-[#ffea9f] px-3.5 py-2 text-xs font-bold text-black"
+                    >
+                      {errorMsg}
+                    </div>
+                  )}
 
-                <button
-                  type="submit"
-                  disabled={isLoading}
-                  className="font-display h-12 min-w-[175px] rounded-[10px] border-2 border-black bg-black px-5 text-sm font-bold tracking-tight text-[#f5f5f5] transition hover:-translate-y-0.5 hover:bg-black/90 active:translate-y-0.5 disabled:opacity-50"
-                >
-                  {isLoading ? 'Submitting...' : 'Submit Attempt'}
-                </button>
-              </div>
-            </form>
-          )}
+                  <div className="mb-2 flex items-center justify-between">
+                    <label
+                      htmlFor="learner-input"
+                      className="font-display text-sm font-bold text-black"
+                    >
+                      Your Binary Search trace
+                    </label>
+                    <span className="text-xs font-semibold text-[#6b7280]">
+                      Ctrl/Cmd + Enter · {input.length}/4000
+                    </span>
+                  </div>
+
+                  <textarea
+                    id="learner-input"
+                    rows={3}
+                    maxLength={4000}
+                    value={input}
+                    onChange={(e) => setInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+                        e.preventDefault();
+                        submitTurn(false);
+                      }
+                    }}
+                    placeholder="Write your Binary Search trace here (e.g., low = 0, high = 8, mid = 4...)"
+                    disabled={isLoading}
+                    className="w-full rounded-[10px] border-2 border-[#1a1817] bg-[#fcfaf2] px-4 py-3 text-sm font-medium text-black placeholder-[#9ca3af] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#ffca0b] disabled:bg-[#f5f5f5]"
+                  />
+
+                  <div className="mt-4 flex flex-wrap items-center justify-end gap-4">
+                    <button
+                      type="button"
+                      onClick={() => submitTurn(true)}
+                      disabled={isLoading}
+                      className="font-display h-12 min-w-[155px] rounded-[10px] border-2 border-[#1a1817] bg-white px-5 text-sm font-bold tracking-tight text-black shadow-[3px_3px_0px_#1a1817] transition hover:-translate-y-0.5 hover:bg-[#f8f3ca] active:translate-y-0.5 disabled:opacity-50"
+                    >
+                      Show Solution
+                    </button>
+
+                    <button
+                      type="submit"
+                      disabled={isLoading}
+                      className="font-display h-12 min-w-[175px] rounded-[10px] border-2 border-[#1a1817] bg-[#215145] px-5 text-sm font-bold tracking-tight text-[#f8f3ca] shadow-[3px_3px_0px_#1a1817] transition hover:-translate-y-0.5 hover:bg-[#1a4036] active:translate-y-0.5 disabled:opacity-50"
+                    >
+                      {isLoading ? 'Submitting...' : 'Submit Attempt'}
+                    </button>
+                  </div>
+                </form>
+              )}
+            </div>
+          </div>
         </section>
       </main>
 
@@ -601,7 +707,7 @@ export default function HomePage() {
           role="dialog"
           aria-modal="true"
           aria-labelledby="concept-modal-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#1a1817]/45 p-4 backdrop-blur-xs"
           onClick={() => setShowConceptModal(false)}
         >
           <div
@@ -625,7 +731,7 @@ export default function HomePage() {
             </button>
 
             <div className="flex items-start gap-5">
-              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-[10px] border border-black/10 bg-[#ffea9f] text-2xl">
+              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-[10px] border-2 border-[#1a1817] bg-[#ffea9f] text-2xl">
                 📘
               </div>
               <div>
@@ -635,14 +741,14 @@ export default function HomePage() {
                 >
                   Concept Card — Binary Search
                 </h2>
-                <p className="mt-2 text-sm font-medium leading-relaxed text-black/70">
+                <p className="mt-2 text-sm font-medium leading-relaxed text-black/75">
                   Binary Search finds an element in a sorted array by repeatedly
                   dividing the search range in half.
                 </p>
               </div>
             </div>
 
-            <div className="mt-6 rounded-[14px] border border-black/15 bg-[#f5f5f5] p-4 text-xs text-black">
+            <div className="mt-6 rounded-[14px] border border-black/15 bg-[#faf7ee] p-4 text-xs text-black">
               <p className="font-display text-sm font-extrabold">
                 Algorithm Steps (0-indexed ascending):
               </p>
@@ -683,7 +789,7 @@ export default function HomePage() {
               <button
                 type="button"
                 onClick={() => setShowConceptModal(false)}
-                className="font-display h-12 w-[180px] rounded-[10px] border-2 border-black bg-black px-5 text-base font-bold tracking-tight text-[#f5f5f5] transition hover:-translate-y-0.5 active:translate-y-0.5"
+                className="font-display h-12 w-[180px] rounded-[10px] border-2 border-[#1a1817] bg-[#215145] px-5 text-base font-bold tracking-tight text-[#f8f3ca] shadow-[3px_3px_0px_#1a1817] transition hover:-translate-y-0.5 active:translate-y-0.5"
               >
                 Got it
               </button>

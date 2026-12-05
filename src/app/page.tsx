@@ -14,10 +14,10 @@ import {
 interface AlertStyle {
   title: string;
   subtitle: string;
-  container: string;
   iconBg: string;
-  badge: string;
-  icon: 'check' | 'bulb' | 'help' | 'shield' | 'sparkles';
+  emoji: string;
+  badgeText: string;
+  badgeClass: string;
 }
 
 function getActionBadge(action?: TutorAction): { label: string; className: string } | null {
@@ -25,27 +25,27 @@ function getActionBadge(action?: TutorAction): { label: string; className: strin
     case 'accept_correct':
       return {
         label: 'Correct Trace',
-        className: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        className: 'bg-[#c4f4d0] text-black border-black/15',
       };
     case 'ask_clarification':
       return {
         label: 'Clarifying Question',
-        className: 'bg-sky-50 text-sky-700 border-sky-200',
+        className: 'bg-[#ffea9f] text-black border-black/15',
       };
     case 'give_hint':
       return {
         label: 'Progressive Hint',
-        className: 'bg-amber-50 text-amber-800 border-amber-200',
+        className: 'bg-[#ffca0b] text-black border-black/20',
       };
     case 'redirect':
       return {
         label: 'Guardrail Redirect',
-        className: 'bg-rose-50 text-rose-700 border-rose-200',
+        className: 'bg-[#f2f2f2] text-[#4f4f4f] border-black/15',
       };
     case 'reveal_solution':
       return {
         label: 'Worked Solution',
-        className: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+        className: 'bg-black text-[#f5f5f5] border-black',
       };
     default:
       return null;
@@ -57,51 +57,51 @@ function getLatestAlert(action?: TutorAction, outcome?: RunState['outcome']): Al
   switch (action) {
     case 'accept_correct':
       return {
-        title: 'Trace Verified!',
-        subtitle: 'You accurately traced Binary Search. Review your Understanding Summary below.',
-        container: 'border-emerald-200 bg-emerald-50/90 text-emerald-950',
-        iconBg: 'bg-emerald-500 text-white shadow-md shadow-emerald-500/30',
-        badge: 'Success',
-        icon: 'check',
+        title: 'Trace verified successfully!',
+        subtitle: 'All Binary Search iterations and counts matched the Concept Card.',
+        iconBg: 'bg-[#c4f4d0]',
+        emoji: '✅',
+        badgeText: 'Success',
+        badgeClass: 'bg-[#c4f4d0] text-black',
       };
     case 'give_hint':
       return {
-        title: 'Progressive Hint Active',
-        subtitle: 'Use this clue to narrow down the missing iterations or boundary updates.',
-        container: 'border-amber-200 bg-amber-50/90 text-amber-950',
-        iconBg: 'bg-amber-500 text-white shadow-md shadow-amber-500/30',
-        badge: 'Hint',
-        icon: 'bulb',
+        title: 'Progressive hint unlocked',
+        subtitle: 'Use this clue to resolve the missing or incorrect step.',
+        iconBg: 'bg-[#ffea9f]',
+        emoji: '💡',
+        badgeText: 'Hint',
+        badgeClass: 'bg-[#ffca0b] text-black',
       };
     case 'ask_clarification':
       return {
-        title: 'Neutral Clarification Requested',
-        subtitle: 'Answering this clarification does not lower your Understanding Level.',
-        container: 'border-sky-200 bg-sky-50/90 text-sky-950',
-        iconBg: 'bg-sky-500 text-white shadow-md shadow-sky-500/30',
-        badge: 'Clarify',
-        icon: 'help',
+        title: 'Neutral clarification requested',
+        subtitle: 'Answering this does not lower your Understanding Level.',
+        iconBg: 'bg-[#ffea9f]',
+        emoji: '🤨',
+        badgeText: 'Clarify',
+        badgeClass: 'bg-[#ffea9f] text-black',
       };
     case 'redirect':
       return {
-        title: 'Stay Focused on the Concept Card',
-        subtitle: 'This turn was counted, and 0 hints were deducted.',
-        container: 'border-rose-200 bg-rose-50/90 text-rose-950',
-        iconBg: 'bg-rose-500 text-white shadow-md shadow-rose-500/30',
-        badge: 'Redirect',
-        icon: 'shield',
+        title: 'Stay on the Binary Search Concept Card',
+        subtitle: 'This message consumed 1 turn and 0 hints.',
+        iconBg: 'bg-[#f2f2f2]',
+        emoji: '🛡️',
+        badgeText: 'Redirect',
+        badgeClass: 'bg-[#f2f2f2] text-black',
       };
     case 'reveal_solution':
       return {
         title:
           outcome === 'show_solution'
-            ? 'Worked Solution Displayed'
-            : 'Final Turn Reached — Solution Revealed',
-        subtitle: 'Inspect the step-by-step Binary Search trace and review your summary below.',
-        container: 'border-indigo-200 bg-indigo-50/90 text-indigo-950',
-        iconBg: 'bg-indigo-600 text-white shadow-md shadow-indigo-500/30',
-        badge: 'Solution',
-        icon: 'sparkles',
+            ? 'Worked solution revealed'
+            : 'Final turn reached — solution revealed',
+        subtitle: 'Review the reference trace below and start a fresh run anytime.',
+        iconBg: 'bg-[#ffea9f]',
+        emoji: '🎉',
+        badgeText: 'Solution',
+        badgeClass: 'bg-black text-[#ffca0b]',
       };
   }
 }
@@ -110,60 +110,22 @@ function getSummaryTheme(label: UnderstandingLabel) {
   switch (label) {
     case 'Demonstrated Understanding':
       return {
-        pill: 'bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-md shadow-emerald-500/25',
-        border: 'border-emerald-200',
-        headerBg: 'bg-gradient-to-r from-emerald-50 to-teal-50',
-        iconBg: 'bg-emerald-500 text-white shadow-lg shadow-emerald-500/30',
+        iconBg: 'bg-[#c4f4d0]',
+        emoji: '🎉',
+        pill: 'bg-[#c4f4d0] text-black border border-black/15',
       };
     case 'Developing':
       return {
-        pill: 'bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-md shadow-amber-500/25',
-        border: 'border-amber-200',
-        headerBg: 'bg-gradient-to-r from-amber-50 to-orange-50',
-        iconBg: 'bg-amber-500 text-white shadow-lg shadow-amber-500/30',
+        iconBg: 'bg-[#ffea9f]',
+        emoji: '👍',
+        pill: 'bg-[#ffca0b] text-black border border-black/15',
       };
     case 'Getting Started':
       return {
-        pill: 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-md shadow-indigo-500/25',
-        border: 'border-indigo-200',
-        headerBg: 'bg-gradient-to-r from-indigo-50 to-violet-50',
-        iconBg: 'bg-indigo-600 text-white shadow-lg shadow-indigo-500/30',
+        iconBg: 'bg-[#ffea9f]',
+        emoji: '📘',
+        pill: 'bg-[#f2f2f2] text-black border border-black/15',
       };
-  }
-}
-
-function AlertIcon({ type }: { type: AlertStyle['icon'] }) {
-  switch (type) {
-    case 'check':
-      return (
-        <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-        </svg>
-      );
-    case 'bulb':
-      return (
-        <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M9 18h6m-5 3h4M12 3a6 6 0 00-4 10.47c.64.58 1 1.4 1 2.26V16h6v-.27c0-.86.36-1.68 1-2.26A6 6 0 0012 3z" />
-        </svg>
-      );
-    case 'help':
-      return (
-        <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M8.23 9a3.5 3.5 0 016.77 1.2c0 2.1-3 2.8-3 4.3m.01 3.5h.01" />
-        </svg>
-      );
-    case 'shield':
-      return (
-        <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6l7-3zm0 6v4m0 3h.01" />
-        </svg>
-      );
-    case 'sparkles':
-      return (
-        <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z" />
-        </svg>
-      );
   }
 }
 
@@ -225,113 +187,102 @@ export default function HomePage() {
   }
 
   return (
-    <div className="relative min-h-screen overflow-x-hidden bg-[#F4F6FB] text-slate-900">
-      {/* Ambient 3D Backdrop Glow */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 overflow-hidden"
-      >
-        <div className="absolute -left-24 -top-24 h-96 w-96 rounded-full bg-indigo-200/45 blur-3xl" />
-        <div className="absolute -right-24 top-16 h-96 w-96 rounded-full bg-sky-200/45 blur-3xl" />
-        <div className="absolute bottom-0 left-1/3 h-80 w-80 rounded-full bg-violet-200/35 blur-3xl" />
-      </div>
-
-      {/* Floating Header Bar */}
-      <header className="relative z-10 border-b border-slate-200/80 bg-white/85 backdrop-blur-md">
+    <div className="min-h-screen bg-[#f5f5f5] text-black">
+      {/* Bold #FFCA0B Figma Cover-Inspired Top Accent Strip */}
+      <header className="border-b-2 border-black bg-[#ffca0b]">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6">
-          <div className="flex items-center gap-3.5">
-            {/* 3D Isometric Prism Emblem */}
-            <div className="float-3d flex h-12 w-12 items-center justify-center rounded-2xl border-b-4 border-indigo-800 bg-gradient-to-br from-indigo-500 via-indigo-600 to-violet-600 text-white shadow-lg shadow-indigo-500/30">
-              <svg className="h-6 w-6" viewBox="0 0 24 24" fill="none">
-                <path
-                  d="M12 2L20 6.5V17.5L12 22L4 17.5V6.5L12 2Z"
-                  fill="rgba(255,255,255,0.18)"
-                  stroke="white"
-                  strokeWidth="1.8"
-                  strokeLinejoin="round"
-                />
-                <path
-                  d="M12 22V12M12 12L20 6.5M12 12L4 6.5"
-                  stroke="white"
-                  strokeWidth="1.8"
-                  strokeLinejoin="round"
-                />
-              </svg>
+          <div className="flex items-center gap-4">
+            {/* True CSS 3D Interactive Rotating Cube Emblem */}
+            <div
+              className="cube-scene shrink-0 cursor-pointer"
+              title="Interactive 3D Binary Search Cube"
+              aria-hidden="true"
+            >
+              <div className="cube-3d">
+                <div className="cube-face cube-face-front">31</div>
+                <div className="cube-face cube-face-back">mid</div>
+                <div className="cube-face cube-face-right">O(log n)</div>
+                <div className="cube-face cube-face-left">BS</div>
+                <div className="cube-face cube-face-top">0..8</div>
+                <div className="cube-face cube-face-bottom">✓</div>
+              </div>
             </div>
 
             <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h1 className="text-xl font-black tracking-tight text-black sm:text-2xl">
                   AI Learning Companion
                 </h1>
-                <span className="hidden rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-0.5 text-[11px] font-semibold text-indigo-700 sm:inline-block">
-                  Socratic Mode
+                <span className="rounded-[10px] bg-black px-2.5 py-0.5 text-xs font-bold text-[#ffca0b]">
+                  Teach, Don&apos;t Tell
                 </span>
               </div>
-              <p className="text-sm text-slate-600">
-                Teach, Don&apos;t Tell — Interactive Binary Search Discovery
+              <p className="mt-0.5 text-sm font-medium text-black/75">
+                Socratic Binary Search Tutor · Progressive Hints &amp; Live Evaluation
               </p>
             </div>
           </div>
 
-          {/* 3D Status Counter Pills */}
-          <div className="flex flex-wrap items-center gap-2.5 text-xs font-semibold">
-            <div className="flex items-center gap-2 rounded-xl border border-slate-200 border-b-2 bg-white px-3 py-1.5 text-slate-800 shadow-sm">
-              <span className="h-2 w-2 rounded-full bg-indigo-500" />
+          {/* Floating Figma Counter Chips */}
+          <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
+            <span className="rounded-[12px] border border-black/15 bg-white px-3 py-1.5 text-black shadow-sm">
               Turn {runState.turnCount} / {MAX_TURNS}
-            </div>
-            <div className="flex items-center gap-2 rounded-xl border border-amber-200 border-b-2 bg-amber-50 px-3 py-1.5 text-amber-900 shadow-sm">
-              <span className="h-2 w-2 rounded-full bg-amber-500" />
+            </span>
+            <span className="rounded-[12px] border border-black/15 bg-[#ffea9f] px-3 py-1.5 text-black shadow-sm">
               Hints {runState.hintsUsed} / {maxHints}
-            </div>
-            <div className="flex items-center gap-2 rounded-xl border border-sky-200 border-b-2 bg-sky-50 px-3 py-1.5 text-sky-900 shadow-sm">
-              <span className="h-2 w-2 rounded-full bg-sky-500" />
-              Clarification: {runState.clarificationUsed ? 'Used' : 'Available (Turn 1)'}
-            </div>
+            </span>
+            <span className="rounded-[12px] border border-black/15 bg-[#f2f2f2] px-3 py-1.5 text-black shadow-sm">
+              Clarification: {runState.clarificationUsed ? 'Used' : 'Available'}
+            </span>
             {runState.usedFallback && (
-              <div className="flex items-center gap-2 rounded-xl border border-rose-200 border-b-2 bg-rose-50 px-3 py-1.5 text-rose-800 shadow-sm">
-                <span className="h-2 w-2 animate-pulse rounded-full bg-rose-500" />
-                Fallback Mode (AI Unavailable)
-              </div>
+              <span className="rounded-[12px] bg-black px-3 py-1.5 text-[#ffca0b] shadow-sm">
+                Fallback Mode
+              </span>
             )}
           </div>
         </div>
       </header>
 
       {/* Main 2-column Workspace */}
-      <main className="relative z-10 mx-auto grid max-w-6xl grid-cols-1 gap-6 px-4 py-6 sm:px-6 lg:grid-cols-12">
-        {/* Left Column: 3D Practice Problem Deck & Concept Card Modal Trigger */}
+      <main className="mx-auto grid max-w-6xl grid-cols-1 gap-7 px-4 py-8 sm:px-6 lg:grid-cols-12">
+        {/* Left Column: Practice Problem Modal Card + Concept Card Alert */}
         <section
           aria-label="Practice Problem and Concept Card"
-          className="space-y-5 lg:col-span-5"
+          className="space-y-6 lg:col-span-5"
         >
-          {/* Floating Practice Problem Modal Card */}
-          <div className="card-3d rounded-3xl border border-slate-200/90 bg-white p-6">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2.5">
-                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-600 text-xs font-bold text-white shadow-md shadow-indigo-500/30">
-                  BS
-                </span>
-                <h2 className="text-base font-bold text-slate-900">
-                  Practice Problem
-                </h2>
+          {/* Practice Problem Card */}
+          <div className="figma-card p-6 sm:p-7">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3.5">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[8px] bg-[#ffea9f] text-2xl">
+                  🎯
+                </div>
+                <div>
+                  <h2 className="text-lg font-semibold leading-tight text-black">
+                    Practice Problem
+                  </h2>
+                  <p className="mt-1 text-xs text-black/56">
+                    Sorted 0-indexed array · Distinct elements
+                  </p>
+                </div>
               </div>
 
-              <span className="rounded-xl border-b-2 border-indigo-800 bg-gradient-to-r from-indigo-600 to-violet-600 px-3 py-1 text-xs font-bold text-white shadow-md shadow-indigo-500/25">
+              {/* 3D Claymorphic Target Badge */}
+              <div className="clay-3d-badge shrink-0 rounded-[12px] px-3 py-1.5 text-xs font-extrabold text-black">
                 Target: {TARGET_ELEMENT}
-              </span>
+              </div>
             </div>
 
-            <div className="mt-3 flex items-center justify-between text-xs text-slate-500">
-              <span>Sorted Array (0-indexed)</span>
+            <div className="mt-5 flex items-center justify-between text-xs font-medium text-[#4f4f4f]">
+              <span>Interactive 3D Array Deck</span>
               <span>
                 {inspectedIdx !== null
-                  ? `Array[${inspectedIdx}] = ${PRACTICE_ARRAY[inspectedIdx]}`
-                  : 'Tap any 3D tile to inspect'}
+                  ? `array[${inspectedIdx}] = ${PRACTICE_ARRAY[inspectedIdx]}`
+                  : 'Click a tile to inspect'}
               </span>
             </div>
 
-            {/* 3D Tactile Array Keycap Tiles */}
+            {/* 3D Keycap Tiles */}
             <div className="mt-3 grid grid-cols-9 gap-1.5 text-center">
               {PRACTICE_ARRAY.map((val, idx) => {
                 const isRevealedTarget = isCompleted && idx === 5;
@@ -342,41 +293,43 @@ export default function HomePage() {
                     key={idx}
                     type="button"
                     onClick={() => setInspectedIdx(idx)}
-                    className={`group flex flex-col items-center rounded-xl border px-1 py-2 transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-indigo-400 ${
-                      isRevealedTarget
-                        ? 'tile-3d-found -translate-y-0.5 border-emerald-500 bg-gradient-to-b from-emerald-50 to-emerald-100 text-emerald-950'
-                        : isInspected
-                          ? 'tile-3d -translate-y-0.5 border-indigo-400 bg-gradient-to-b from-indigo-50 to-white text-indigo-950'
-                          : 'tile-3d border-slate-200 bg-gradient-to-b from-white to-slate-50 text-slate-900 hover:-translate-y-1 active:translate-y-0.5'
-                    }`}
                     aria-label={`Index ${idx}, value ${val}`}
+                    className={`flex flex-col items-center rounded-[8px] border border-black px-1 py-2 transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-black ${
+                      isRevealedTarget
+                        ? 'tile-keycap-found -translate-y-0.5 border-emerald-700 bg-[#c4f4d0] text-black'
+                        : isInspected
+                          ? 'tile-keycap -translate-y-0.5 bg-[#ffea9f] text-black'
+                          : 'tile-keycap bg-white text-black hover:-translate-y-1 hover:bg-[#ffea9f]/45 active:translate-y-0.5'
+                    }`}
                   >
-                    <span className="text-[10px] font-semibold text-slate-400 group-hover:text-indigo-500">
+                    <span className="text-[10px] font-semibold text-[#4f4f4f]">
                       {idx}
                     </span>
-                    <span className="font-mono text-sm font-bold">{val}</span>
+                    <span className="font-mono text-sm font-bold text-black">
+                      {val}
+                    </span>
                   </button>
                 );
               })}
             </div>
 
-            {/* Required Trace Checklist */}
-            <div className="mt-5 rounded-2xl border border-slate-200/80 bg-slate-50/90 p-4 text-xs text-slate-700">
-              <p className="font-bold text-slate-900">
-                Your task — explain how Binary Search locates {TARGET_ELEMENT}:
+            {/* Task Checklist */}
+            <div className="mt-6 rounded-[12px] bg-[#f5f5f5] p-4 text-xs text-black">
+              <p className="font-semibold text-black">
+                Explain how Binary Search locates {TARGET_ELEMENT}:
               </p>
-              <ol className="mt-2 list-inside list-decimal space-y-1.5">
+              <ol className="mt-2 list-inside list-decimal space-y-1.5 text-black/75">
                 <li>
-                  Initial values of <code className="rounded bg-white px-1 py-0.5 font-mono text-indigo-700">low</code> and{' '}
-                  <code className="rounded bg-white px-1 py-0.5 font-mono text-indigo-700">high</code>.
+                  Initial values of <code className="font-mono font-semibold text-black">low</code> and{' '}
+                  <code className="font-mono font-semibold text-black">high</code>.
                 </li>
                 <li>
-                  The <code className="rounded bg-white px-1 py-0.5 font-mono text-indigo-700">mid</code> index and{' '}
-                  <code className="rounded bg-white px-1 py-0.5 font-mono text-indigo-700">array[mid]</code> in every iteration.
+                  The <code className="font-mono font-semibold text-black">mid</code> index and{' '}
+                  <code className="font-mono font-semibold text-black">array[mid]</code> in every iteration.
                 </li>
                 <li>
-                  How <code className="rounded bg-white px-1 py-0.5 font-mono text-indigo-700">low</code> or{' '}
-                  <code className="rounded bg-white px-1 py-0.5 font-mono text-indigo-700">high</code> updates after each comparison.
+                  How <code className="font-mono font-semibold text-black">low</code> or{' '}
+                  <code className="font-mono font-semibold text-black">high</code> changes after each comparison.
                 </li>
                 <li>The final index where the target is found.</li>
                 <li>The number of middle elements inspected.</li>
@@ -384,65 +337,76 @@ export default function HomePage() {
             </div>
           </div>
 
-          {/* Concept Card Quick Summary + Popup Modal Trigger */}
-          <div className="card-3d rounded-3xl border border-slate-200/90 bg-white p-5">
-            <div className="flex items-center justify-between gap-3">
+          {/* Figma Alert-Style Concept Card Trigger (Matches Frame 1045 Undo Bar) */}
+          <div className="figma-alert-sm flex items-center justify-between gap-4 p-3.5">
+            <div className="flex items-center gap-3.5">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[6px] bg-[#ffea9f] text-lg">
+                📘
+              </div>
               <div>
-                <h3 className="text-sm font-bold text-slate-900">
-                  Concept Card — Binary Search
-                </h3>
-                <p className="mt-0.5 text-xs text-slate-500">
-                  Source of truth for formulas, rules, and checkpoints
+                <p className="text-sm font-semibold text-black">
+                  Binary Search Concept Card
+                </p>
+                <p className="text-xs text-black/56">
+                  Formula, rules &amp; checkpoints
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => setShowConceptModal(true)}
-                className="rounded-xl border border-indigo-200 border-b-3 bg-indigo-50 px-3.5 py-2 text-xs font-bold text-indigo-700 transition hover:bg-indigo-100 active:translate-y-0.5"
-              >
-                Open Concept Card
-              </button>
             </div>
+            <button
+              type="button"
+              onClick={() => setShowConceptModal(true)}
+              className="shrink-0 rounded-[12px] bg-[#f2f2f2] px-4 py-2.5 text-sm font-medium text-black transition hover:bg-[#e5e5e5] active:translate-y-0.5"
+            >
+              Open
+            </button>
           </div>
         </section>
 
-        {/* Right Column: Elevated Tutoring Modal Workspace */}
+        {/* Right Column: Main Tutoring Popup Card */}
         <section
           aria-label="Tutoring Session"
-          className="card-3d flex flex-col overflow-hidden rounded-3xl border border-slate-200/90 bg-white lg:col-span-7"
+          className="figma-card flex flex-col overflow-hidden lg:col-span-7"
         >
-          {/* Dynamic Figma-Style Alert Strip */}
+          {/* Figma Alert Header Strip (Matches Frame 1038 / 1044) */}
           {latestAlert ? (
             <div
               role="status"
-              className={`flex items-center gap-3 border-b px-5 py-3.5 transition-colors ${latestAlert.container}`}
+              className="flex items-center justify-between gap-4 border-b border-black/10 bg-white px-6 py-4"
             >
-              <div
-                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${latestAlert.iconBg}`}
-              >
-                <AlertIcon type={latestAlert.icon} />
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2">
-                  <p className="text-xs font-bold">{latestAlert.title}</p>
-                  <span className="rounded-full bg-white/75 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide">
-                    {latestAlert.badge}
-                  </span>
+              <div className="flex items-center gap-4">
+                <div
+                  className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-[8px] text-2xl ${latestAlert.iconBg}`}
+                >
+                  {latestAlert.emoji}
                 </div>
-                <p className="truncate text-xs opacity-85">{latestAlert.subtitle}</p>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <p className="text-base font-semibold text-black">
+                      {latestAlert.title}
+                    </p>
+                    <span
+                      className={`rounded-[8px] px-2 py-0.5 text-[11px] font-semibold ${latestAlert.badgeClass}`}
+                    >
+                      {latestAlert.badgeText}
+                    </span>
+                  </div>
+                  <p className="mt-0.5 text-xs text-black/56">
+                    {latestAlert.subtitle}
+                  </p>
+                </div>
               </div>
             </div>
           ) : (
-            <div className="flex items-center gap-3 border-b border-slate-100 bg-slate-50/70 px-5 py-3.5">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-md shadow-indigo-500/25">
-                <AlertIcon type="sparkles" />
+            <div className="flex items-center gap-4 border-b border-black/10 bg-white px-6 py-4">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[8px] bg-[#ffea9f] text-2xl">
+                👍
               </div>
               <div>
-                <p className="text-xs font-bold text-slate-900">
-                  Interactive Socratic Session Ready
+                <p className="text-base font-semibold text-black">
+                  Socratic Tutoring Session Ready
                 </p>
-                <p className="text-xs text-slate-600">
-                  Submit your step-by-step trace below (up to 3 turns, 2 hints max).
+                <p className="mt-0.5 text-xs text-black/56">
+                  Submit your trace below — up to 3 turns and 2 progressive hints.
                 </p>
               </div>
             </div>
@@ -450,18 +414,20 @@ export default function HomePage() {
 
           {/* Conversation Thread */}
           <div
-            className="flex-1 space-y-4 overflow-y-auto p-5"
-            style={{ minHeight: '320px', maxHeight: '500px' }}
+            className="flex-1 space-y-4 overflow-y-auto bg-[#fafafa] p-6"
+            style={{ minHeight: '320px', maxHeight: '480px' }}
           >
             {runState.messages.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-indigo-200 bg-indigo-50/50 p-5 text-sm text-slate-700">
-                <p className="font-bold text-slate-900">
-                  Welcome! Ready to trace Binary Search?
+              <div className="rounded-[12px] border border-dashed border-black/20 bg-white p-5 text-sm text-black">
+                <p className="font-semibold text-black">
+                  Ready to discover Binary Search?
                 </p>
-                <p className="mt-1 leading-relaxed">
-                  Explain how Binary Search locates <strong>{TARGET_ELEMENT}</strong> in
-                  the 3D array deck on the left. I will evaluate your reasoning and
-                  guide you with progressive hints if needed.
+                <p className="mt-1.5 leading-relaxed text-black/56">
+                  Write your explanation of how Binary Search locates{' '}
+                  <strong className="text-black">{TARGET_ELEMENT}</strong> in the
+                  array on the left. Include <code className="font-mono">low</code>,{' '}
+                  <code className="font-mono">high</code>, <code className="font-mono">mid</code>, updates,
+                  final index, and middle elements inspected.
                 </p>
               </div>
             ) : (
@@ -476,24 +442,24 @@ export default function HomePage() {
                       isLearner ? 'items-end' : 'items-start'
                     }`}
                   >
-                    <div className="mb-1.5 flex items-center gap-2 text-xs text-slate-500">
-                      <span className="font-semibold">
+                    <div className="mb-1.5 flex items-center gap-2 text-xs text-[#4f4f4f]">
+                      <span className="font-semibold text-black">
                         {isLearner ? 'You' : 'AI Tutor'}
                         {msg.turn ? ` · Turn ${msg.turn}` : ''}
                       </span>
                       {badge && (
                         <span
-                          className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${badge.className}`}
+                          className={`rounded-[8px] border px-2 py-0.5 text-[11px] font-semibold ${badge.className}`}
                         >
                           {badge.label}
                         </span>
                       )}
                     </div>
                     <div
-                      className={`max-w-[90%] whitespace-pre-wrap rounded-2xl px-4 py-3 text-sm leading-relaxed shadow-sm ${
+                      className={`max-w-[90%] whitespace-pre-wrap rounded-[12px] px-4 py-3 text-sm leading-relaxed ${
                         isLearner
-                          ? 'bg-gradient-to-br from-slate-900 to-slate-800 text-white'
-                          : 'border border-slate-200/90 bg-slate-50 text-slate-800'
+                          ? 'bg-black text-[#f5f5f5]'
+                          : 'border border-black/10 bg-white text-black shadow-sm'
                       }`}
                     >
                       {msg.content}
@@ -505,102 +471,88 @@ export default function HomePage() {
 
             {isLoading && (
               <div className="flex items-start">
-                <div className="flex items-center gap-2 rounded-2xl border border-indigo-100 bg-indigo-50/70 px-4 py-3 text-sm font-medium text-indigo-800">
-                  <span className="h-2 w-2 animate-ping rounded-full bg-indigo-600" />
-                  Evaluating your trace...
+                <div className="rounded-[12px] border border-black/10 bg-white px-4 py-3 text-sm font-medium text-[#4f4f4f]">
+                  Evaluating your Binary Search trace...
                 </div>
               </div>
             )}
           </div>
 
-          {/* Understanding Summary Result Popup Card */}
+          {/* Understanding Summary Result Card (Modeled after Figma Frame 1051 Celebration Modal) */}
           {isCompleted && runState.summary && (() => {
             const theme = getSummaryTheme(runState.summary.label);
             return (
-              <div
-                className={`modal-pop mx-5 mb-5 overflow-hidden rounded-3xl border bg-white shadow-xl ${theme.border}`}
-              >
-                <div
-                  className={`flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 ${theme.headerBg}`}
-                >
-                  <div className="flex items-center gap-3">
-                    <div
-                      className={`flex h-10 w-10 items-center justify-center rounded-2xl ${theme.iconBg}`}
-                    >
-                      <AlertIcon
-                        type={
-                          runState.summary.label === 'Demonstrated Understanding'
-                            ? 'check'
-                            : runState.summary.label === 'Developing'
-                              ? 'bulb'
-                              : 'sparkles'
-                        }
-                      />
-                    </div>
-                    <div>
-                      <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                        Run Complete
-                      </p>
-                      <h3 className="text-base font-bold text-slate-900">
-                        Understanding Summary
-                      </h3>
-                    </div>
+              <div className="modal-pop border-t border-black/10 bg-white p-6 sm:p-7">
+                <div className="flex flex-col items-center text-center">
+                  <div
+                    className={`flex h-16 w-16 items-center justify-center rounded-full text-3xl shadow-sm ${theme.iconBg}`}
+                  >
+                    {theme.emoji}
                   </div>
 
+                  <h3 className="mt-4 text-xl font-semibold text-black">
+                    Understanding Summary
+                  </h3>
+
                   <span
-                    className={`rounded-full px-3.5 py-1.5 text-xs font-bold ${theme.pill}`}
+                    className={`mt-2.5 rounded-[12px] px-3.5 py-1 text-xs font-bold ${theme.pill}`}
                   >
                     {runState.summary.label}
                   </span>
-                </div>
 
-                <div className="space-y-3 p-5">
-                  <p className="text-sm leading-relaxed text-slate-700">
+                  <p className="mt-3 max-w-lg text-sm leading-relaxed text-black/56">
                     {runState.summary.explanation}
                   </p>
-
-                  <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3.5 text-sm">
-                    <span className="font-bold text-slate-900">
-                      Recommended Next Step:{' '}
-                    </span>
-                    <span className="text-slate-700">
-                      {runState.summary.nextStep}
-                    </span>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={handleStartNewRun}
-                    className="w-full rounded-2xl border-b-4 border-slate-950 bg-slate-900 px-4 py-3 text-sm font-bold text-white shadow-lg shadow-slate-900/20 transition hover:bg-slate-800 active:translate-y-0.5 active:border-b-2"
-                  >
-                    Start New Run
-                  </button>
                 </div>
+
+                <div className="mt-5 rounded-[12px] border border-black/10 bg-[#f5f5f5] p-4 text-sm text-black">
+                  <span className="font-semibold">Recommended Next Step: </span>
+                  <span className="text-[#4f4f4f]">
+                    {runState.summary.nextStep}
+                  </span>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleStartNewRun}
+                  className="mt-5 h-12 w-full rounded-[8px] border border-black bg-black px-5 text-base font-medium text-[#f5f5f5] transition hover:-translate-y-0.5 hover:bg-black/90 active:translate-y-0.5"
+                >
+                  Start New Run
+                </button>
               </div>
             );
           })()}
 
-          {/* Active Input Form */}
+          {/* Active Input Form (Matches Figma Frame 1048 Input & Frame 1047 Dual Buttons) */}
           {!isCompleted && (
             <form
               onSubmit={(e) => {
                 e.preventDefault();
                 submitTurn(false);
               }}
-              className="border-t border-slate-200/80 bg-slate-50/50 p-5"
+              className="border-t border-black/10 bg-white p-6"
             >
               {errorMsg && (
                 <div
                   role="alert"
-                  className="mb-3 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-700"
+                  className="mb-3 rounded-[8px] border border-black/15 bg-[#ffea9f] px-3.5 py-2 text-xs font-semibold text-black"
                 >
                   {errorMsg}
                 </div>
               )}
 
-              <label htmlFor="learner-input" className="sr-only">
-                Your Binary Search explanation
-              </label>
+              <div className="mb-2 flex items-center justify-between">
+                <label
+                  htmlFor="learner-input"
+                  className="text-sm font-medium text-[#4f4f4f]"
+                >
+                  Your Binary Search trace
+                </label>
+                <span className="text-xs text-[#acacac]">
+                  Ctrl/Cmd + Enter · {input.length}/4000
+                </span>
+              </div>
+
               <textarea
                 id="learner-input"
                 rows={3}
@@ -615,119 +567,121 @@ export default function HomePage() {
                 }}
                 placeholder="Write your Binary Search trace here (e.g., low = 0, high = 8, mid = 4...)"
                 disabled={isLoading}
-                className="w-full rounded-2xl border border-slate-300 bg-white p-3.5 text-sm text-slate-900 placeholder-slate-400 shadow-inner focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/15 disabled:bg-slate-100"
+                className="w-full rounded-[8px] border border-black bg-white px-4 py-3 text-sm font-medium text-black placeholder-[#acacac] focus:outline-none focus:ring-2 focus:ring-[#ffca0b] disabled:bg-[#f5f5f5]"
               />
 
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+              <div className="mt-4 flex flex-wrap items-center justify-end gap-4">
                 <button
                   type="button"
                   onClick={() => submitTurn(true)}
                   disabled={isLoading}
-                  className="rounded-xl border border-slate-300 border-b-4 bg-white px-4 py-2 text-xs font-bold text-slate-700 shadow-sm transition hover:bg-slate-50 active:translate-y-0.5 active:border-b-2 disabled:opacity-50"
+                  className="h-12 min-w-[150px] rounded-[8px] border border-black bg-white px-5 text-sm font-medium text-black transition hover:-translate-y-0.5 hover:bg-[#f5f5f5] active:translate-y-0.5 disabled:opacity-50"
                 >
                   Show Solution
                 </button>
 
-                <div className="flex items-center gap-3">
-                  <span className="hidden text-xs font-medium text-slate-400 sm:inline">
-                    Ctrl/Cmd + Enter · {input.length}/4000
-                  </span>
-                  <button
-                    type="submit"
-                    disabled={isLoading}
-                    className="rounded-xl border-b-4 border-indigo-800 bg-gradient-to-r from-indigo-600 to-violet-600 px-5 py-2 text-sm font-bold text-white shadow-lg shadow-indigo-500/25 transition hover:from-indigo-500 hover:to-violet-500 active:translate-y-0.5 active:border-b-2 disabled:opacity-50"
-                  >
-                    {isLoading ? 'Submitting...' : 'Submit Attempt'}
-                  </button>
-                </div>
+                <button
+                  type="submit"
+                  disabled={isLoading}
+                  className="h-12 min-w-[170px] rounded-[8px] border border-black bg-black px-5 text-sm font-medium text-[#f5f5f5] transition hover:-translate-y-0.5 hover:bg-black/90 active:translate-y-0.5 disabled:opacity-50"
+                >
+                  {isLoading ? 'Submitting...' : 'Submit Attempt'}
+                </button>
               </div>
             </form>
           )}
         </section>
       </main>
 
-      {/* Concept Card Popup Modal */}
+      {/* Concept Card Popup Modal (Exact Figma Frame 1047 / 1049 Styling + Close SVG Asset) */}
       {showConceptModal && (
         <div
           role="dialog"
           aria-modal="true"
           aria-labelledby="concept-modal-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/35 p-4 backdrop-blur-xs"
           onClick={() => setShowConceptModal(false)}
         >
           <div
-            className="modal-pop card-3d w-full max-w-lg overflow-hidden rounded-3xl border border-slate-200 bg-white"
+            className="modal-pop figma-card relative w-full max-w-xl p-8"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between border-b border-slate-100 bg-gradient-to-r from-indigo-50 to-sky-50 px-6 py-4">
-              <div className="flex items-center gap-3">
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-md shadow-indigo-500/25">
-                  <AlertIcon type="sparkles" />
-                </span>
-                <div>
-                  <h2 id="concept-modal-title" className="text-base font-bold text-slate-900">
-                    Concept Card — Binary Search
-                  </h2>
-                  <p className="text-xs text-slate-600">
-                    Reference rules &amp; checkpoints
-                  </p>
-                </div>
+            <button
+              type="button"
+              onClick={() => setShowConceptModal(false)}
+              aria-label="Close Concept Card"
+              className="absolute right-2.5 top-2.5 transition hover:opacity-80"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/icons/close.svg"
+                alt=""
+                width={24}
+                height={24}
+                className="h-6 w-6"
+              />
+            </button>
+
+            <div className="flex items-start gap-5">
+              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-[8px] bg-[#ffea9f] text-2xl">
+                📘
               </div>
-              <button
-                type="button"
-                onClick={() => setShowConceptModal(false)}
-                aria-label="Close Concept Card"
-                className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white text-sm font-bold text-slate-500 hover:bg-slate-100 hover:text-slate-900"
-              >
-                ×
-              </button>
+              <div>
+                <h2
+                  id="concept-modal-title"
+                  className="text-2xl font-semibold text-black"
+                >
+                  Concept Card — Binary Search
+                </h2>
+                <p className="mt-2 text-sm leading-relaxed text-black/56">
+                  Binary Search finds an element in a sorted array by repeatedly
+                  dividing the search range in half.
+                </p>
+              </div>
             </div>
 
-            <div className="space-y-3 p-6 text-sm leading-relaxed text-slate-700">
-              <p>
-                Binary Search locates an element in a <strong>sorted</strong>{' '}
-                collection by repeatedly halving the search range.
-              </p>
-              <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-xs">
-                <p className="font-bold text-slate-900">Algorithm Steps:</p>
-                <ol className="mt-2 list-inside list-decimal space-y-1.5">
-                  <li>
-                    Initialize <code className="font-mono font-semibold">low = 0</code> and{' '}
-                    <code className="font-mono font-semibold">high = n - 1</code>.
-                  </li>
-                  <li>
-                    Compute{' '}
-                    <code className="font-mono font-semibold">
-                      mid = floor((low + high) / 2)
-                    </code>
-                    .
-                  </li>
-                  <li>
-                    If <code className="font-mono font-semibold">array[mid] == target</code>, found!
-                  </li>
-                  <li>
-                    If <code className="font-mono font-semibold">array[mid] &lt; target</code>, update{' '}
-                    <code className="font-mono font-semibold">low = mid + 1</code>.
-                  </li>
-                  <li>
-                    If <code className="font-mono font-semibold">array[mid] &gt; target</code>, update{' '}
-                    <code className="font-mono font-semibold">high = mid - 1</code>.
-                  </li>
-                  <li>
-                    Repeat while <code className="font-mono font-semibold">low &lt;= high</code>.
-                  </li>
-                </ol>
-              </div>
-              <p className="text-xs text-slate-500">
-                Key properties: 0-based indexing, O(log n) time, O(1) iterative space, distinct sorted elements.
-              </p>
+            <div className="mt-6 rounded-[12px] border border-black/10 bg-[#f5f5f5] p-4 text-xs text-black">
+              <p className="font-semibold">Algorithm Steps (0-indexed ascending):</p>
+              <ol className="mt-2 list-inside list-decimal space-y-1.5 text-[#4f4f4f]">
+                <li>
+                  Initialize <code className="font-mono font-semibold text-black">low = 0</code> and{' '}
+                  <code className="font-mono font-semibold text-black">high = n - 1</code>.
+                </li>
+                <li>
+                  Compute{' '}
+                  <code className="font-mono font-semibold text-black">
+                    mid = floor((low + high) / 2)
+                  </code>
+                  .
+                </li>
+                <li>
+                  If <code className="font-mono font-semibold text-black">array[mid] == target</code>, found!
+                </li>
+                <li>
+                  If <code className="font-mono font-semibold text-black">array[mid] &lt; target</code>, set{' '}
+                  <code className="font-mono font-semibold text-black">low = mid + 1</code>.
+                </li>
+                <li>
+                  If <code className="font-mono font-semibold text-black">array[mid] &gt; target</code>, set{' '}
+                  <code className="font-mono font-semibold text-black">high = mid - 1</code>.
+                </li>
+                <li>
+                  Repeat while <code className="font-mono font-semibold text-black">low &lt;= high</code>.
+                </li>
+              </ol>
+            </div>
 
+            <p className="mt-4 text-xs text-black/56">
+              Important: Input must be sorted ascending · Distinct elements · Time O(log n) · Space O(1).
+            </p>
+
+            <div className="mt-7 flex justify-end">
               <button
                 type="button"
                 onClick={() => setShowConceptModal(false)}
-                className="mt-2 w-full rounded-2xl border-b-4 border-indigo-800 bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-indigo-500 active:translate-y-0.5 active:border-b-2"
+                className="h-12 w-[180px] rounded-[8px] border border-black bg-black px-5 text-base font-medium text-[#f5f5f5] transition hover:-translate-y-0.5 active:translate-y-0.5"
               >
-                Back to Tutoring Session
+                Got it
               </button>
             </div>
           </div>

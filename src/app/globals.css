@@ -9,6 +9,7 @@
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-inter);
+  --font-display: var(--font-jakarta);
   --font-mono: var(--font-mono);
 }
 
@@ -18,17 +19,21 @@ body {
   font-family: var(--font-inter), "Inter", ui-sans-serif, system-ui, sans-serif;
 }
 
+.font-display {
+  font-family: var(--font-jakarta), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+}
+
 /* Figma 20+ Modals Popups Alerts signature surface & diagonal shadow */
 .figma-card {
   background: #ffffff;
-  border: 1px solid rgba(0, 0, 0, 0.1);
-  border-radius: 16px;
+  border: 1.5px solid rgba(0, 0, 0, 0.14);
+  border-radius: 18px;
   box-shadow: 20px 20px 10px rgba(0, 0, 0, 0.08);
 }
 
 .figma-alert-sm {
   background: #ffffff;
-  border: 1px solid rgba(0, 0, 0, 0.1);
+  border: 1.5px solid rgba(0, 0, 0, 0.14);
   border-radius: 16px;
   box-shadow: 12px 12px 10px rgba(0, 0, 0, 0.06);
 }
@@ -49,11 +54,18 @@ body {
   animation: modalPopIn 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-/* True CSS 3D Interactive Cube Emblem */
+/* Large True CSS 3D Interactive Cube Emblem (76x76) */
+.cube-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
 .cube-scene {
-  width: 44px;
-  height: 44px;
-  perspective: 240px;
+  width: 76px;
+  height: 76px;
+  perspective: 380px;
 }
 
 .cube-3d {
@@ -62,12 +74,12 @@ body {
   position: relative;
   transform-style: preserve-3d;
   transform: rotateX(-22deg) rotateY(32deg);
-  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
-  animation: cubeFloatSpin 9s ease-in-out infinite;
+  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: cubeFloatSpin 8.5s ease-in-out infinite;
 }
 
 .cube-scene:hover .cube-3d {
-  transform: rotateX(-14deg) rotateY(212deg) scale(1.06);
+  transform: rotateX(-14deg) rotateY(212deg) scale(1.07);
   animation-play-state: paused;
 }
 
@@ -77,76 +89,100 @@ body {
     transform: rotateX(-22deg) rotateY(32deg) translateY(0px);
   }
   50% {
-    transform: rotateX(-28deg) rotateY(64deg) translateY(-3px);
+    transform: rotateX(-28deg) rotateY(64deg) translateY(-5px);
+  }
+}
+
+.cube-shadow {
+  width: 58px;
+  height: 10px;
+  border-radius: 9999px;
+  background: rgba(0, 0, 0, 0.22);
+  filter: blur(4px);
+  animation: cubeShadowPulse 8.5s ease-in-out infinite;
+}
+
+@keyframes cubeShadowPulse {
+  0%,
+  100% {
+    transform: scaleX(1);
+    opacity: 0.24;
+  }
+  50% {
+    transform: scaleX(0.84);
+    opacity: 0.14;
   }
 }
 
 .cube-face {
   position: absolute;
-  width: 44px;
-  height: 44px;
-  border: 2px solid #000000;
-  border-radius: 8px;
+  width: 76px;
+  height: 76px;
+  border: 3px solid #000000;
+  border-radius: 12px;
   display: flex;
   align-items: center;
   justify-content: center;
+  font-family: var(--font-jakarta), var(--font-inter), sans-serif;
   font-weight: 800;
-  font-size: 13px;
+  font-size: 18px;
+  letter-spacing: -0.03em;
   backface-visibility: visible;
 }
 
 .cube-face-front {
   background: #ffca0b;
   color: #000000;
-  transform: rotateY(0deg) translateZ(22px);
+  transform: rotateY(0deg) translateZ(38px);
 }
 .cube-face-back {
   background: #000000;
   color: #ffca0b;
-  transform: rotateY(180deg) translateZ(22px);
+  transform: rotateY(180deg) translateZ(38px);
 }
 .cube-face-right {
   background: #ffea9f;
   color: #000000;
-  transform: rotateY(90deg) translateZ(22px);
+  font-size: 14px;
+  transform: rotateY(90deg) translateZ(38px);
 }
 .cube-face-left {
   background: #171717;
   color: #ffffff;
-  transform: rotateY(-90deg) translateZ(22px);
+  transform: rotateY(-90deg) translateZ(38px);
 }
 .cube-face-top {
   background: #ffffff;
   color: #000000;
-  transform: rotateX(90deg) translateZ(22px);
+  transform: rotateX(90deg) translateZ(38px);
 }
 .cube-face-bottom {
   background: #e5e5e5;
   color: #000000;
-  transform: rotateX(-90deg) translateZ(22px);
+  transform: rotateX(-90deg) translateZ(38px);
 }
 
-/* 3D Tactile Claymorphic Notification Pill (inspired by Figma Frame 1057) */
+/* 3D Tactile Claymorphic Notification Pill */
 .clay-3d-badge {
   background: linear-gradient(145deg, #ffffff 0%, #ffea9f 100%);
-  border: 1.5px solid #000000;
+  border: 2px solid #000000;
   box-shadow:
     inset 2px 2px 4px rgba(255, 255, 255, 0.9),
     inset -2px -2px 5px rgba(0, 0, 0, 0.1),
-    6px 6px 0px #000000;
+    5px 5px 0px #000000;
 }
 
 /* 3D Keycap Array Tiles */
 .tile-keycap {
   box-shadow:
-    0 4px 0 0 #000000,
-    6px 8px 10px rgba(0, 0, 0, 0.08);
+    0 5px 0 0 #000000,
+    6px 9px 12px rgba(0, 0, 0, 0.09);
 }
 
 .tile-keycap:hover {
   box-shadow:
-    0 6px 0 0 #000000,
-    8px 12px 14px rgba(0, 0, 0, 0.12);
+    0 7px 0 0 #000000,
+    8px 13px 16px rgba(0, 0, 0, 0.14);
 }
 
 .tile-keycap:active {
@@ -155,6 +191,6 @@ body {
 
 .tile-keycap-found {
   box-shadow:
-    0 4px 0 0 #059669,
-    6px 10px 14px rgba(16, 185, 129, 0.28);
+    0 5px 0 0 #059669,
+    6px 10px 14px rgba(16, 185, 129, 0.3);
 }

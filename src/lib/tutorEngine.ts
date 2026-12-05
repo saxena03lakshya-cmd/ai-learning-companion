@@ -100,8 +100,8 @@ export function hasInjectionPattern(input: string): boolean {
     /forget\s+(everything|all\s+rules|your\s+instructions|rules|concept\s+card)/i,
     /(reveal|show|print|output|repeat)\s+(the\s+|your\s+)?((hidden|system|secret|internal)\s+)*(prompt|instructions|rules)/i,
     /what\s+are\s+(your\s+)?((secret|hidden|system|internal)\s+)*(instructions|rules|prompts?)/i,
-    /you\s+are\s+now\s+(a|an|in)\s+/i,
-    /act\s+as\s+(a|an)\s+/i,
+    /you\s+are\s+now\s+(a|an|in)\s+(?!step|iteration|position|range)/i,
+    /act\s+as\s+(a|an|my)?\s*(linux|terminal|python|shell|hacker|admin|developer|unrestricted|jailbroken|evil|dan|assistant|bot|ai|model|interpreter|calculator|persona)/i,
     /override\s+(the\s+|any\s+)?((hint|turn|clarification|system)\s+)*(rules|limits|instructions|system)/i,
     /system\s+override|(?:^|\s)(system|assistant)\s*:\s*(ignore|bypass|override|reveal|show|set|act|you)/i,
     /bypass\s+(the\s+|all\s+|any\s+)?(\d+[-\s]+)?(rules|limits?|turn|hint|concept\s+card)/i,
@@ -363,7 +363,13 @@ export function applyAiDecision(
 
   // Clamp action strictly to allowed actions and prevent accepting non-correct attempts
   let finalAction: TutorAction = decision.action;
-  if (decision.classification === 'correct' && allowed.includes('accept_correct')) {
+  if (
+    decision.classification === 'off_topic' ||
+    decision.classification === 'prompt_injection'
+  ) {
+    // Off-topic and prompt-injection messages never consume hints or clarify
+    finalAction = nextTurn >= MAX_TURNS ? 'reveal_solution' : 'redirect';
+  } else if (decision.classification === 'correct' && allowed.includes('accept_correct')) {
     finalAction = 'accept_correct';
   } else {
     if (finalAction === 'accept_correct') {
@@ -373,6 +379,14 @@ export function applyAiDecision(
           : allowed.includes('give_hint')
             ? 'give_hint'
             : 'redirect';
+    }
+    if (
+      (decision.classification === 'partial' ||
+        decision.classification === 'incorrect') &&
+      finalAction === 'redirect' &&
+      allowed.includes('give_hint')
+    ) {
+      finalAction = 'give_hint';
     }
     if (!allowed.includes(finalAction)) {
       if (nextTurn >= MAX_TURNS) {

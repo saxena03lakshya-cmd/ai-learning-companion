@@ -25,14 +25,16 @@ const LABEL_BADGE_BG: Record<UnderstandingLabel, string> = {
   'Getting Started': 'bg-[#f2f2f2]',
 };
 
-/** Ephemeral in-memory session dashboard showing run metrics without storing PII. */
+/** Ephemeral in-memory session dashboard showing run metrics and quick links without PII. */
 export default function DashboardPanel({
   history,
   onClearHistory,
+  onGoToTutor,
   isDark,
 }: {
   history: CompletedRunRecord[];
   onClearHistory: () => void;
+  onGoToTutor: () => void;
   isDark: boolean;
 }) {
   const total = history.length;
@@ -58,18 +60,27 @@ export default function DashboardPanel({
           </p>
         </div>
 
-        {total > 0 && (
+        <div className="flex flex-wrap gap-2">
           <button
             type="button"
-            onClick={onClearHistory}
-            className="font-display rounded-[10px] border-2 border-[#1a1817] bg-white px-3.5 py-2 text-xs font-bold text-black shadow-[2px_2px_0px_#1a1817] hover:bg-[#f2f2f2]"
+            onClick={onGoToTutor}
+            className="font-display rounded-[10px] border-2 border-[#1a1817] bg-[#22c58e] px-3.5 py-2 text-xs font-extrabold text-[#0f172a] shadow-[2px_2px_0px_#1a1817]"
           >
-            Clear Session Stats
+            Practice in Tutor →
           </button>
-        )}
+          {total > 0 && (
+            <button
+              type="button"
+              onClick={onClearHistory}
+              className="font-display rounded-[10px] border-2 border-[#1a1817] bg-white px-3.5 py-2 text-xs font-bold text-black shadow-[2px_2px_0px_#1a1817] hover:bg-[#f2f2f2]"
+            >
+              Clear Session Stats
+            </button>
+          )}
+        </div>
       </div>
 
-      {/* Stat Cards (all 3 understanding labels + totals) */}
+      {/* Stat Cards */}
       <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-5">
         <div className="rounded-[14px] border-2 border-[#1a1817] bg-[#f8f3ca] p-4 text-black">
           <p className="text-[11px] font-bold uppercase text-black/70">Runs</p>
@@ -157,7 +168,6 @@ export default function DashboardPanel({
         </div>
       </div>
 
-      {/* Crystal-Clear Understanding Level Scoring Guide */}
       <div
         className={`mt-6 rounded-[14px] border-2 p-5 ${
           isDark
@@ -168,7 +178,7 @@ export default function DashboardPanel({
         <h3 className="font-display text-base font-extrabold">
           How Your Understanding Level Is Assigned
         </h3>
-        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3 text-xs">
+        <div className="mt-3 grid grid-cols-1 gap-3 text-xs sm:grid-cols-3">
           <div className="rounded-[10px] border border-black/15 bg-[#c4f4d0] p-3 text-black">
             <p className="font-display font-extrabold">Demonstrated Understanding</p>
             <p className="mt-1 font-medium text-black/80">

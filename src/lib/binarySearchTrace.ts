@@ -1,3 +1,5 @@
+import { PRACTICE_ARRAY, TARGET_ELEMENT } from './conceptCard';
+
 export interface TraceStep {
   step: number;
   low: number;
@@ -6,6 +8,7 @@ export interface TraceStep {
   midVal: number | null;
   decision: string;
   whyExplanation: string;
+  pseudocodeLine: number;
   found: boolean;
   terminated: boolean;
 }
@@ -30,9 +33,17 @@ export const VISUALIZER_PRESETS: readonly VisualizerPreset[] = [
   { id: 'empty', label: 'Empty Array (Target 9)', array: [], target: 9 },
 ];
 
+/** Unlocked in the Visualizer ONLY after a tutoring run has completed. */
+export const PRACTICE_UNLOCKED_PRESET: VisualizerPreset = {
+  id: 'practice-31',
+  label: 'Practice Problem Trace (Target 31)',
+  array: [...PRACTICE_ARRAY],
+  target: TARGET_ELEMENT,
+};
+
 /**
  * Generate a complete, step-by-step Binary Search trace with beginner-friendly
- * explanations for each comparison and boundary update.
+ * explanations and linked pseudocode line numbers for each comparison.
  */
 export function buildBinarySearchSteps(arr: readonly number[], target: number): TraceStep[] {
   const steps: TraceStep[] = [];
@@ -53,6 +64,7 @@ export function buildBinarySearchSteps(arr: readonly number[], target: number): 
         midVal: val,
         decision: `array[${mid}] == ${target}. Target found at index ${mid}!`,
         whyExplanation: `We calculated mid = floor((${low} + ${high}) / 2) = ${mid}. Because array[${mid}] equals ${target}, no more comparisons are needed and we return index ${mid}.`,
+        pseudocodeLine: 6, // return mid
         found: true,
         terminated: true,
       });
@@ -68,6 +80,7 @@ export function buildBinarySearchSteps(arr: readonly number[], target: number): 
         midVal: val,
         decision: `array[${mid}] = ${val} < ${target}. Discard left half → set low = ${mid + 1}.`,
         whyExplanation: `Since the array is sorted in ascending order and ${val} is smaller than ${target}, every element from index ${low} through ${mid} is also smaller than ${target}. We safely skip indices ${low}..${mid} by moving low to ${mid + 1}.`,
+        pseudocodeLine: 8, // low = mid + 1
         found: false,
         terminated: false,
       });
@@ -81,6 +94,7 @@ export function buildBinarySearchSteps(arr: readonly number[], target: number): 
         midVal: val,
         decision: `array[${mid}] = ${val} > ${target}. Discard right half → set high = ${mid - 1}.`,
         whyExplanation: `Since the array is sorted in ascending order and ${val} is larger than ${target}, every element from index ${mid} through ${high} is also larger than ${target}. We safely skip indices ${mid}..${high} by moving high to ${mid - 1}.`,
+        pseudocodeLine: 10, // high = mid - 1
         found: false,
         terminated: false,
       });
@@ -100,6 +114,7 @@ export function buildBinarySearchSteps(arr: readonly number[], target: number): 
       arr.length === 0
         ? `The array is empty (length 0), so low = 0 and high = -1 from the start. Because low > high immediately, the loop never runs and we return -1.`
         : `All candidate indices have been eliminated because low (${low}) crossed past high (${high}). Therefore ${target} does not exist in this sorted array, and we return -1.`,
+    pseudocodeLine: 11, // return -1
     found: false,
     terminated: true,
   });

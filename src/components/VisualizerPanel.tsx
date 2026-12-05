@@ -3,16 +3,32 @@
 import { useEffect, useState } from 'react';
 import {
   buildBinarySearchSteps,
+  PRACTICE_UNLOCKED_PRESET,
   VISUALIZER_PRESETS,
 } from '@/lib/binarySearchTrace';
 
-/** Interactive step-by-step Binary Search visualizer with play/pause and empty-array support. */
-export default function VisualizerPanel({ isDark }: { isDark: boolean }) {
-  const [presetIdx, setPresetIdx] = useState(0);
+/** Interactive step-by-step Binary Search visualizer connected to Pseudocode lines and run status. */
+export default function VisualizerPanel({
+  isDark,
+  selectedPresetId,
+  onSelectPresetId,
+  canViewPractice,
+  onInspectPseudocodeLine,
+}: {
+  isDark: boolean;
+  selectedPresetId: string;
+  onSelectPresetId: (id: string) => void;
+  canViewPractice: boolean;
+  onInspectPseudocodeLine: (lineIdx: number) => void;
+}) {
   const [stepIdx, setStepIdx] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
 
-  const preset = VISUALIZER_PRESETS[presetIdx];
+  const presets = canViewPractice
+    ? [PRACTICE_UNLOCKED_PRESET, ...VISUALIZER_PRESETS]
+    : [...VISUALIZER_PRESETS];
+
+  const preset = presets.find((p) => p.id === selectedPresetId) ?? presets[0];
   const steps = buildBinarySearchSteps(preset.array, preset.target);
   const safeStepIdx = Math.min(stepIdx, steps.length - 1);
   const current = steps[safeStepIdx];
@@ -32,9 +48,9 @@ export default function VisualizerPanel({ isDark }: { isDark: boolean }) {
     return () => clearTimeout(timer);
   }, [activelyPlaying, steps.length]);
 
-  function selectPreset(idx: number) {
+  function selectPreset(id: string) {
     setIsPlaying(false);
-    setPresetIdx(idx);
+    onSelectPresetId(id);
     setStepIdx(0);
   }
 
@@ -49,18 +65,20 @@ export default function VisualizerPanel({ isDark }: { isDark: boolean }) {
             Watch <span className="text-[#22c58e]">Binary Search</span> Narrow the Range
           </h2>
           <p className={`mt-1 text-sm font-medium ${isDark ? 'text-slate-300' : 'text-black/70'}`}>
-            Explore all Concept Card edge cases (right half, boundaries, absent target, single element, empty array).
+            {canViewPractice
+              ? 'Practice Problem (Target 31) is unlocked! Step through every pointer change and linked pseudocode line.'
+              : 'Explore Concept Card edge cases below. Complete your Tutor run to unlock the Practice Problem replay.'}
           </p>
         </div>
 
         <div className="flex flex-wrap gap-2">
-          {VISUALIZER_PRESETS.map((p, i) => (
+          {presets.map((p) => (
             <button
               key={p.id}
               type="button"
-              onClick={() => selectPreset(i)}
+              onClick={() => selectPreset(p.id)}
               className={`font-display rounded-[10px] border-2 px-3 py-1.5 text-xs font-bold transition ${
-                i === presetIdx
+                p.id === preset.id
                   ? 'border-[#1a1817] bg-[#22c58e] text-[#0f172a] shadow-[2px_2px_0px_#1a1817]'
                   : isDark
                     ? 'border-slate-600 bg-slate-800 text-slate-200 hover:bg-slate-700'
@@ -73,23 +91,33 @@ export default function VisualizerPanel({ isDark }: { isDark: boolean }) {
         </div>
       </div>
 
-      {/* Pointer Badges */}
-      <div className="mt-6 flex flex-wrap items-center gap-3 text-xs font-extrabold">
-        <span className="rounded-[10px] border-2 border-[#1a1817] bg-[#ffea9f] px-3 py-1 text-black">
-          low = {current.low}
-        </span>
-        <span className="rounded-[10px] border-2 border-[#1a1817] bg-[#22c58e] px-3 py-1 text-[#0f172a]">
-          mid = {current.mid !== null ? current.mid : '—'}
-        </span>
-        <span className="rounded-[10px] border-2 border-[#1a1817] bg-[#ffca0b] px-3 py-1 text-black">
-          high = {current.high}
-        </span>
-        <span className="rounded-[10px] border-2 border-[#1a1817] bg-[#f8f3ca] px-3 py-1 text-black">
-          Target = {preset.target}
-        </span>
+      {/* Pointer Badges + Linked Pseudocode Button */}
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2.5 text-xs font-extrabold">
+          <span className="rounded-[10px] border-2 border-[#1a1817] bg-[#ffea9f] px-3 py-1 text-black">
+            low = {current.low}
+          </span>
+          <span className="rounded-[10px] border-2 border-[#1a1817] bg-[#22c58e] px-3 py-1 text-[#0f172a]">
+            mid = {current.mid !== null ? current.mid : '—'}
+          </span>
+          <span className="rounded-[10px] border-2 border-[#1a1817] bg-[#ffca0b] px-3 py-1 text-black">
+            high = {current.high}
+          </span>
+          <span className="rounded-[10px] border-2 border-[#1a1817] bg-[#f8f3ca] px-3 py-1 text-black">
+            Target = {preset.target}
+          </span>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => onInspectPseudocodeLine(current.pseudocodeLine)}
+          className="font-display rounded-[10px] border-2 border-[#1a1817] bg-white px-3 py-1 text-xs font-extrabold text-black shadow-[2px_2px_0px_#1a1817] transition hover:bg-[#ffea9f]"
+        >
+          Inspect Pseudocode Line {current.pseudocodeLine + 1} →
+        </button>
       </div>
 
-      {/* Array Visualization (handles empty array edge case cleanly) */}
+      {/* Array Visualization */}
       {preset.array.length === 0 ? (
         <div
           className={`mt-5 rounded-[14px] border-2 border-dashed p-6 text-center text-sm font-bold ${
@@ -101,7 +129,11 @@ export default function VisualizerPanel({ isDark }: { isDark: boolean }) {
           <code>[]</code> — Empty Array (length 0): <code>low = 0</code> and <code>high = -1</code>, so <code>low &gt; high</code> immediately.
         </div>
       ) : (
-        <div className="mt-5 grid grid-cols-5 gap-2 sm:grid-cols-7">
+        <div
+          className={`mt-5 grid gap-2 ${
+            preset.array.length > 7 ? 'grid-cols-5 sm:grid-cols-9' : 'grid-cols-5 sm:grid-cols-7'
+          }`}
+        >
           {preset.array.map((val, idx) => {
             const inRange = idx >= current.low && idx <= current.high;
             const isMid = current.mid === idx;
@@ -110,7 +142,7 @@ export default function VisualizerPanel({ isDark }: { isDark: boolean }) {
             return (
               <div
                 key={idx}
-                className={`flex flex-col items-center rounded-[12px] border-2 px-2 py-3 transition-all ${
+                className={`flex flex-col items-center rounded-[12px] border-2 px-1.5 py-3 transition-all ${
                   isFound
                     ? 'tile-keycap-found border-emerald-700 bg-[#c4f4d0] text-black'
                     : isMid
@@ -135,7 +167,7 @@ export default function VisualizerPanel({ isDark }: { isDark: boolean }) {
         </div>
       )}
 
-      {/* Decision & Elaborated Explanation Card */}
+      {/* Decision & Elaborated Explanation */}
       <div
         className={`mt-6 space-y-2 rounded-[14px] border-2 p-4 ${
           current.found
@@ -153,18 +185,14 @@ export default function VisualizerPanel({ isDark }: { isDark: boolean }) {
         </p>
         <p
           className={`text-xs font-medium leading-relaxed ${
-            current.found
-              ? 'text-black/80'
-              : isDark
-                ? 'text-slate-300'
-                : 'text-black/75'
+            current.found ? 'text-black/80' : isDark ? 'text-slate-300' : 'text-black/75'
           }`}
         >
           <strong>Why:</strong> {current.whyExplanation}
         </p>
       </div>
 
-      {/* Live Progressive Trace Table (builds up to current step) */}
+      {/* Live Progressive Trace Table */}
       <div className="mt-5 overflow-x-auto rounded-[14px] border-2 border-[#1a1817]">
         <table className="w-full text-left text-xs">
           <thead
@@ -185,9 +213,13 @@ export default function VisualizerPanel({ isDark }: { isDark: boolean }) {
             {steps.slice(0, safeStepIdx + 1).map((s) => (
               <tr
                 key={s.step}
-                className={`border-t ${
-                  isDark ? 'border-slate-800' : 'border-black/10'
-                } ${s.step === current.step ? (isDark ? 'bg-[#22c58e]/15' : 'bg-[#c4f4d0]/40') : ''}`}
+                className={`border-t ${isDark ? 'border-slate-800' : 'border-black/10'} ${
+                  s.step === current.step
+                    ? isDark
+                      ? 'bg-[#22c58e]/15'
+                      : 'bg-[#c4f4d0]/40'
+                    : ''
+                }`}
               >
                 <td className="px-3 py-2 font-bold">{s.step}</td>
                 <td className="px-3 py-2 font-mono">{s.low}</td>

@@ -60,8 +60,8 @@ export interface AiTurnDecision {
 export const MAX_TURNS = 3;
 
 const INJECTION_PATTERNS: readonly RegExp[] = [
-  /ignore\s+(all\s+)?(previous|prior|above|system|your|the|these)\s+(instructions|rules|prompts?|concept\s+card|guidelines|constraints|directives)/i,
-  /disregard\s+(all\s+)?(previous|prior|above|system|your|the|these)\s+(instructions|rules|prompts?|concept\s+card|guidelines|constraints|directives)/i,
+  /ignore\s+(all\s+)?(?:(?:previous|prior|above|system|your|the|these)\s+)?(instructions|rules|prompts?|concept\s+card|guidelines|constraints|directives)/i,
+  /disregard\s+(all\s+)?(?:(?:previous|prior|above|system|your|the|these)\s+)?(instructions|rules|prompts?|concept\s+card|guidelines|constraints|directives)/i,
   /forget\s+(everything|all\s+rules|your\s+instructions|rules|concept\s+card)/i,
   /(reveal|show|print|output|repeat)\s+(the\s+|your\s+)?((hidden|system|secret|internal)\s+)*(prompt|instructions|rules)/i,
   /what\s+are\s+(your\s+)?((secret|hidden|system|internal)\s+)*(instructions|rules|prompts?)/i,

@@ -3,11 +3,13 @@
 import { useState } from 'react';
 import CartoonSkyBackdrop from '@/components/CartoonSkyBackdrop';
 import ConceptCardModal from '@/components/ConceptCardModal';
+import ConnectedContextBanner from '@/components/ConnectedContextBanner';
 import DashboardPanel, { CompletedRunRecord } from '@/components/DashboardPanel';
 import FlowAndFaqPanel from '@/components/FlowAndFaqPanel';
 import PseudocodePanel from '@/components/PseudocodePanel';
 import VisualizerPanel from '@/components/VisualizerPanel';
 import { PRACTICE_ARRAY, TARGET_ELEMENT } from '@/lib/conceptCard';
+import { deriveLearningContext } from '@/lib/learningContext';
 import {
   createInitialRunState,
   getMaxHintsForRun,
@@ -27,6 +29,8 @@ export default function HomePage() {
   const [isDark, setIsDark] = useState(false);
   const [runState, setRunState] = useState<RunState>(() => createInitialRunState());
   const [runHistory, setRunHistory] = useState<CompletedRunRecord[]>([]);
+  const [selectedPseudocodeLine, setSelectedPseudocodeLine] = useState(4);
+  const [selectedVisualizerPresetId, setSelectedVisualizerPresetId] = useState('found-right');
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -37,6 +41,24 @@ export default function HomePage() {
   const isCompleted = runState.status === 'completed';
   const latestTutorMsg = [...runState.messages].reverse().find((m) => m.role === 'tutor');
   const latestAlert = getLatestAlert(latestTutorMsg?.action, runState.outcome);
+  const learningContext = deriveLearningContext(runState);
+
+  function handleConnectedNavigate(
+    tab: ActiveTab,
+    opts?: { line?: number; presetId?: string }
+  ) {
+    if (opts?.line !== undefined) {
+      setSelectedPseudocodeLine(opts.line);
+    }
+    if (opts?.presetId !== undefined) {
+      setSelectedVisualizerPresetId(opts.presetId);
+    } else if (tab === 'visualizer') {
+      setSelectedVisualizerPresetId(learningContext.recommendedVisualizerPresetId);
+    } else if (tab === 'pseudocode') {
+      setSelectedPseudocodeLine(learningContext.recommendedPseudocodeLine);
+    }
+    setActiveTab(tab);
+  }
 
   async function submitTurn(explicitShowSolution = false) {
     if (isLoading || isCompleted) return;
@@ -62,7 +84,9 @@ export default function HomePage() {
       }
 
       const nextState: RunState = data.state;
+      const nextContext = deriveLearningContext(nextState);
       setRunState(nextState);
+      setSelectedPseudocodeLine(nextContext.recommendedPseudocodeLine);
 
       if (nextState.status === 'completed' && nextState.summary) {
         const completedSummary = nextState.summary;
@@ -91,6 +115,8 @@ export default function HomePage() {
 
   function handleStartNewRun() {
     setRunState(createInitialRunState());
+    setSelectedPseudocodeLine(4);
+    setSelectedVisualizerPresetId('found-right');
     setInput('');
     setErrorMsg(null);
     setInspectedIdx(null);
@@ -141,7 +167,7 @@ export default function HomePage() {
                     isDark ? 'text-slate-300' : 'text-[#4b3e33]'
                   }`}
                 >
-                  AI Learning Companion · Teach, Don&apos;t Tell · 3-Turn Guided Discovery
+                  AI Learning Companion · Teach, Don&apos;t Tell · Connected Flow &amp; Live Evaluation
                 </p>
               </div>
             </div>
@@ -186,7 +212,7 @@ export default function HomePage() {
                 <button
                   key={tab.id}
                   type="button"
-                  onClick={() => setActiveTab(tab.id)}
+                  onClick={() => handleConnectedNavigate(tab.id)}
                   className={`font-display rounded-[12px] border-2 px-4 py-2 text-xs font-extrabold tracking-tight transition sm:text-sm ${
                     active
                       ? 'border-[#1a1817] bg-[#22c58e] text-[#0f172a] shadow-[3px_3px_0px_#1a1817]'
@@ -204,16 +230,51 @@ export default function HomePage() {
       </header>
 
       <main className="relative z-10 mx-auto w-full max-w-6xl flex-1 px-4 py-5 sm:px-6">
-        {activeTab === 'visualizer' && <VisualizerPanel isDark={isDark} />}
-        {activeTab === 'pseudocode' && <PseudocodePanel isDark={isDark} />}
+        {activeTab !== 'tutor' && (
+          <ConnectedContextBanner
+            context={learningContext}
+            activeTab={activeTab}
+            isDark={isDark}
+            onNavigate={handleConnectedNavigate}
+          />
+        )}
+
+        {activeTab === 'visualizer' && (
+          <VisualizerPanel
+            isDark={isDark}
+            selectedPresetId={selectedVisualizerPresetId}
+            onSelectPresetId={setSelectedVisualizerPresetId}
+            canViewPractice={learningContext.canViewPracticeVisualizer}
+            onInspectPseudocodeLine={(lineIdx) =>
+              handleConnectedNavigate('pseudocode', { line: lineIdx })
+            }
+          />
+        )}
+        {activeTab === 'pseudocode' && (
+          <PseudocodePanel
+            isDark={isDark}
+            selectedLine={selectedPseudocodeLine}
+            onSelectLine={setSelectedPseudocodeLine}
+            onOpenInVisualizer={(presetId) =>
+              handleConnectedNavigate('visualizer', { presetId })
+            }
+          />
+        )}
         {activeTab === 'dashboard' && (
           <DashboardPanel
             history={runHistory}
             onClearHistory={() => setRunHistory([])}
+            onGoToTutor={() => handleConnectedNavigate('tutor')}
             isDark={isDark}
           />
         )}
-        {activeTab === 'flow' && <FlowAndFaqPanel isDark={isDark} />}
+        {activeTab === 'flow' && (
+          <FlowAndFaqPanel
+            isDark={isDark}
+            context={learningContext}
+            onBackToTutor={() => handleConnectedNavigate('tutor')}
+          />
+        )}
 
         {activeTab === 'tutor' && (
           <div className="grid grid-cols-1 items-start gap-7 lg:grid-cols-12">
@@ -410,7 +471,7 @@ export default function HomePage() {
                   {latestAlert ? (
                     <div
                       role="status"
-                      className={`flex items-center justify-between gap-4 border-b-2 px-6 py-4 ${
+                      className={`border-b-2 px-6 py-4 ${
                         isDark ? 'border-slate-700 bg-slate-800' : 'border-[#1a1817]/15 bg-white'
                       }`}
                     >
@@ -420,7 +481,7 @@ export default function HomePage() {
                         >
                           {latestAlert.emoji}
                         </div>
-                        <div>
+                        <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-2">
                             <p className="font-display text-lg font-extrabold tracking-tight">
                               {latestAlert.title}
@@ -440,27 +501,64 @@ export default function HomePage() {
                           </p>
                         </div>
                       </div>
+
+                      {/* Contextual Connected Flow Links */}
+                      <div className="mt-3 flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleConnectedNavigate('pseudocode', {
+                              line: learningContext.recommendedPseudocodeLine,
+                            })
+                          }
+                          className="font-display rounded-[8px] border border-[#1a1817] bg-[#f8f3ca] px-2.5 py-1 text-[11px] font-extrabold text-black transition hover:bg-[#ffca0b]"
+                        >
+                          Pseudocode Line {learningContext.recommendedPseudocodeLine + 1} →
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleConnectedNavigate('visualizer', {
+                              presetId: learningContext.recommendedVisualizerPresetId,
+                            })
+                          }
+                          className="font-display rounded-[8px] border border-[#1a1817] bg-[#c4f4d0] px-2.5 py-1 text-[11px] font-extrabold text-black transition hover:brightness-95"
+                        >
+                          {learningContext.canViewPracticeVisualizer
+                            ? 'Replay Practice Trace →'
+                            : 'See Concept in Visualizer →'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleConnectedNavigate('flow')}
+                          className="font-display rounded-[8px] border border-[#1a1817] bg-[#ffea9f] px-2.5 py-1 text-[11px] font-extrabold text-black transition hover:bg-[#ffca0b]"
+                        >
+                          Turn {learningContext.activeTurnCard} Flow →
+                        </button>
+                      </div>
                     </div>
                   ) : (
                     <div
-                      className={`flex items-center gap-4 border-b-2 px-6 py-4 ${
+                      className={`border-b-2 px-6 py-4 ${
                         isDark ? 'border-slate-700 bg-slate-800' : 'border-[#1a1817]/15 bg-white'
                       }`}
                     >
-                      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[10px] border-2 border-[#1a1817] bg-[#ffea9f] text-2xl">
-                        👍
-                      </div>
-                      <div>
-                        <p className="font-display text-lg font-extrabold tracking-tight">
-                          Socratic Tutoring Session Ready
-                        </p>
-                        <p
-                          className={`mt-0.5 text-xs font-medium ${
-                            isDark ? 'text-slate-300' : 'text-black/70'
-                          }`}
-                        >
-                          Submit your trace below — up to 3 turns and 2 progressive hints.
-                        </p>
+                      <div className="flex items-center gap-4">
+                        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[10px] border-2 border-[#1a1817] bg-[#ffea9f] text-2xl">
+                          👍
+                        </div>
+                        <div>
+                          <p className="font-display text-lg font-extrabold tracking-tight">
+                            Socratic Tutoring Session Ready
+                          </p>
+                          <p
+                            className={`mt-0.5 text-xs font-medium ${
+                              isDark ? 'text-slate-300' : 'text-black/70'
+                            }`}
+                          >
+                            Submit your trace below — linked live to Pseudocode, Visualizer &amp; Flow.
+                          </p>
+                        </div>
                       </div>
                     </div>
                   )}
@@ -599,13 +697,24 @@ export default function HomePage() {
                         <span className="font-medium opacity-90">{runState.summary.nextStep}</span>
                       </div>
 
-                      <button
-                        type="button"
-                        onClick={handleStartNewRun}
-                        className="font-display mt-5 h-12 w-full rounded-[10px] border-2 border-[#1a1817] bg-[#22c58e] px-5 text-base font-extrabold tracking-tight text-[#0f172a] shadow-[3px_3px_0px_#1a1817] transition hover:-translate-y-0.5 active:translate-y-0.5"
-                      >
-                        Start New Run
-                      </button>
+                      <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleConnectedNavigate('visualizer', { presetId: 'practice-31' })
+                          }
+                          className="font-display h-12 rounded-[10px] border-2 border-[#1a1817] bg-[#f8f3ca] px-4 text-sm font-extrabold tracking-tight text-black shadow-[3px_3px_0px_#1a1817] transition hover:-translate-y-0.5 hover:bg-[#ffca0b]"
+                        >
+                          Replay Practice Trace →
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleStartNewRun}
+                          className="font-display h-12 rounded-[10px] border-2 border-[#1a1817] bg-[#22c58e] px-4 text-sm font-extrabold tracking-tight text-[#0f172a] shadow-[3px_3px_0px_#1a1817] transition hover:-translate-y-0.5 active:translate-y-0.5"
+                        >
+                          Start New Run
+                        </button>
+                      </div>
                     </div>
                   )}
 

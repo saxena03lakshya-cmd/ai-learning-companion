@@ -17,6 +17,8 @@ import {
   RunState,
 } from '@/lib/tutorEngine';
 
+const GEMINI_TIMEOUT_MS = 12000;
+
 const chatMessageSchema = z.object({
   role: z.enum(['learner', 'tutor']),
   content: z.string(),
@@ -60,13 +62,48 @@ const runStateSchema = z
   .refine(
     (s) => s.hintsUsed + (s.clarificationUsed ? 1 : 0) <= s.turnCount,
     { message: 'hints and clarifications cannot exceed turnCount' }
-  );
+  )
+  .refine(
+    (s) =>
+      s.status === 'active'
+        ? s.outcome === null && s.summary === null
+        : s.outcome !== null && s.summary !== null,
+    { message: 'status inconsistent with outcome/summary' }
+  )
+  .refine((s) => s.messages.length <= MAX_TURNS * 2, {
+    message: 'messages exceed maximum run length',
+  });
 
 const requestSchema = z.object({
   state: runStateSchema,
   message: z.string().max(4000),
   explicitShowSolution: z.boolean().optional().default(false),
 });
+
+async function callGeminiWithTimeout(
+  apiKey: string,
+  typedState: RunState,
+  message: string,
+  allowedActions: ReturnType<typeof computeAllowedActions>
+) {
+  const ai = new GoogleGenAI({ apiKey });
+  const timeoutPromise = new Promise<never>((_, reject) =>
+    setTimeout(() => reject(new Error('Gemini API request timed out')), GEMINI_TIMEOUT_MS)
+  );
+
+  const apiPromise = ai.models.generateContent({
+    model: 'gemini-2.5-flash',
+    contents: buildTurnPrompt(typedState, message, allowedActions),
+    config: {
+      systemInstruction: buildSystemPrompt(),
+      responseMimeType: 'application/json',
+      responseSchema: geminiResponseSchema,
+      temperature: 0.3,
+    },
+  });
+
+  return Promise.race([apiPromise, timeoutPromise]);
+}
 
 export async function POST(request: Request) {
   let body: unknown;
@@ -122,17 +159,12 @@ export async function POST(request: Request) {
     }
 
     try {
-      const ai = new GoogleGenAI({ apiKey });
-      const response = await ai.models.generateContent({
-        model: 'gemini-2.5-flash',
-        contents: buildTurnPrompt(typedState, message, allowedActions),
-        config: {
-          systemInstruction: buildSystemPrompt(),
-          responseMimeType: 'application/json',
-          responseSchema: geminiResponseSchema,
-          temperature: 0.3,
-        },
-      });
+      const response = await callGeminiWithTimeout(
+        apiKey,
+        typedState,
+        message,
+        allowedActions
+      );
 
       const rawText = response.text;
       if (!rawText) {

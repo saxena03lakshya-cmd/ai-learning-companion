@@ -5,7 +5,25 @@ import {
   RunState,
 } from './tutorEngine';
 
+function isLinearScanText(text: string): boolean {
+  return /one by one|linear|3,\s*8,\s*12|6 elements|9 items/i.test(text);
+}
+
+function isHelpRequest(text: string): boolean {
+  const offTopicSubject =
+    /\b(weather|history|homework|poem|cats?|dogs?|cricket|football|recipe|movie|joke|song|essay|story)\b/i;
+  if (offTopicSubject.test(text)) {
+    return false;
+  }
+  return /^(?:please\s+)?help(?:\s+me)?[.!?]?$|\b(i'?m\s+stuck|i\s+am\s+stuck|don'?t\s+know\s+(how|where)|where\s+do\s+i\s+start|how\s+do\s+i\s+start|need\s+(a\s+)?(help|hint)|give\s+(me\s+)?a\s+hint|guide\s+me)\b/i.test(
+    text.trim()
+  );
+}
+
 function isOffTopic(text: string): boolean {
+  if (isHelpRequest(text)) {
+    return false;
+  }
   const domainPattern =
     /\b(binary|search|low|high|mid|middle|array|index|indices|target|half|halves|element|elements|sorted|iter|iteration|iterations|step|steps|floor|31|23|38|56|42|17|12|left|right|compare|comparison|inspect|inspected)\b/i;
   return !domainPattern.test(text);
@@ -21,21 +39,52 @@ export function evaluateWithFallback(
   learnerInput: string
 ): AiTurnDecision {
   const nextTurn = state.turnCount + 1;
-  const text = learnerInput.toLowerCase();
+  const currentLower = learnerInput.toLowerCase();
 
-  // Check if the learner's response contains the key trace elements
-  const hasMid4 = /\b4\b/.test(text) && /\b23\b/.test(text);
-  const hasMid6 = /\b6\b/.test(text) && /\b38\b/.test(text);
-  const hasMid5 = /\b5\b/.test(text) && /\b31\b/.test(text);
-  const hasLowHighUpdate =
-    /low\s*=\s*5|low\s+to\s+5/.test(text) &&
-    /high\s*=\s*5|high\s+to\s+5/.test(text);
+  // Combine valid prior learner contributions with current turn for cumulative tracing
+  const priorLearnerText = state.messages
+    .filter((m) => m.role === 'learner' && !isLinearScanText(m.content))
+    .map((m) => m.content)
+    .join('\n')
+    .toLowerCase();
+  const combinedText = priorLearnerText
+    ? `${priorLearnerText}\n${currentLower}`
+    : currentLower;
+
+  const isLinearScan = isLinearScanText(currentLower);
+
+  // Key trace checkpoints
+  const hasMid4 = /\b4\b/.test(combinedText) && /\b23\b/.test(combinedText);
+  const hasMid6 = /\b6\b/.test(combinedText) && /\b38\b/.test(combinedText);
+  const hasMid5 = /\b5\b/.test(combinedText) && /\b31\b/.test(combinedText);
+  const hasLowUpdate5 =
+    /\blow\b[^.\n;]{0,20}(?:=|:|->|to|becomes|set\s+to|updated\s+to|is)\s*5\b/i.test(
+      combinedText
+    );
+  const hasHighUpdate5 =
+    /\bhigh\b[^.\n;]{0,20}(?:=|:|->|to|becomes|set\s+to|updated\s+to|is)\s*5\b/i.test(
+      combinedText
+    );
+  const hasLowHighUpdate = hasLowUpdate5 && hasHighUpdate5;
+
   const hasThreeInspected =
-    /\b(3|three)\s+(middle|elements|iterations|checks|steps|comparisons)\b/i.test(
-      text
-    ) || /inspected\s*[:=]?\s*(3|three)\b/i.test(text);
-  const isLinearScan =
-    /one by one|linear|3,\s*8,\s*12|6 elements|9 items/i.test(text);
+    /\b(3|three)\s+(middle\s+)?(elements?|items?|values?|mids?|iterations?|checks?|steps?|comparisons?|inspections?)\b/i.test(
+      combinedText
+    ) ||
+    /\b(inspected|checked|comparisons?|iterations?)\s*[:=\-]?\s*(3|three)\b/i.test(
+      combinedText
+    );
+
+  // Explicit contradictions (wrong final index or wrong inspected count)
+  const hasWrongFinalIndex =
+    /\b(final|found\s+at)\s+index\s*(?:is|=|:)?\s*[0-46-9]\b/i.test(currentLower);
+  const hasWrongCount =
+    /\b(1|2|4|5|6|7|8|9|one|two|four|five|six|seven|eight|nine)\s+(middle\s+)?(elements?|items?|mids?|iterations?|comparisons?)\s*(inspected|checked)\b/i.test(
+      currentLower
+    ) ||
+    /\b(inspected|checked)\s*[:=]?\s*(1|2|4|5|6|7|8|9|one|two|four|five|six|seven|eight|nine)\b/i.test(
+      currentLower
+    );
 
   if (
     hasMid4 &&
@@ -43,7 +92,9 @@ export function evaluateWithFallback(
     hasMid5 &&
     hasLowHighUpdate &&
     hasThreeInspected &&
-    !isLinearScan
+    !isLinearScan &&
+    !hasWrongFinalIndex &&
+    !hasWrongCount
   ) {
     return {
       classification: 'correct',
@@ -60,7 +111,11 @@ export function evaluateWithFallback(
 
   if (nextTurn >= MAX_TURNS) {
     return {
-      classification: hasMid4 ? 'partial' : isOffTopic(text) ? 'off_topic' : 'incorrect',
+      classification: hasMid4
+        ? 'partial'
+        : isOffTopic(currentLower)
+          ? 'off_topic'
+          : 'incorrect',
       detectedGap: 'Incomplete Binary Search boundary and mid-index trace',
       action: 'reveal_solution',
       tutorMessage: `[Fallback Mode — AI Provider Unavailable] We have reached the final turn. Here is the complete worked solution:\n\n${REFERENCE_SOLUTION_TEXT}`,
@@ -71,7 +126,7 @@ export function evaluateWithFallback(
     };
   }
 
-  if (isOffTopic(text)) {
+  if (isOffTopic(currentLower)) {
     return {
       classification: 'off_topic',
       detectedGap: 'Off-topic response',
@@ -84,9 +139,33 @@ export function evaluateWithFallback(
   }
 
   const nextHintNumber = state.hintsUsed + 1;
+
+  // Tailored progressive hints based on what the learner already showed
+  if (hasMid4 && !hasMid6) {
+    return {
+      classification: 'partial',
+      detectedGap: 'Missing explicit low/high boundary updates and subsequent iterations',
+      action: 'give_hint',
+      tutorMessage: `[Fallback Mode — AI Provider Unavailable] Hint ${nextHintNumber}: Good start identifying mid = 4 (array[4] = 23). Now explicitly update low = mid + 1 while keeping high = 8, then calculate the next middle index and compare its value with 31.`,
+      summaryExplanation: null,
+      nextStep: null,
+    };
+  }
+
+  if (hasMid4 && hasMid6 && (!hasMid5 || !hasThreeInspected || !hasLowHighUpdate)) {
+    return {
+      classification: 'partial',
+      detectedGap: 'Missing final boundary update, final iteration, or middle-element count',
+      action: 'give_hint',
+      tutorMessage: `[Fallback Mode — AI Provider Unavailable] Hint ${nextHintNumber}: You traced the earlier comparisons well. Remember to update high = mid - 1 when array[mid] > 31, trace the final mid check, and state both the final index and total number of middle elements inspected.`,
+      summaryExplanation: null,
+      nextStep: null,
+    };
+  }
+
   if (nextHintNumber === 1) {
     return {
-      classification: isLinearScan ? 'incorrect' : hasMid4 ? 'partial' : 'incorrect',
+      classification: isLinearScan ? 'incorrect' : 'incorrect',
       detectedGap: isLinearScan
         ? 'Described linear scan instead of halving the search range'
         : 'Missing initial middle-index calculation and comparison',
@@ -99,11 +178,11 @@ export function evaluateWithFallback(
   }
 
   return {
-    classification: hasMid4 ? 'partial' : 'incorrect',
+    classification: 'incorrect',
     detectedGap: 'Missing updated low/high boundaries for iterations 2 and 3',
     action: 'give_hint',
     tutorMessage:
-      '[Fallback Mode — AI Provider Unavailable] Hint 2: Since array[4] = 23 is smaller than 31, discard the left half by setting low = 5 (keeping high = 8). Now compute the next mid index and continue until you find 31.',
+      '[Fallback Mode — AI Provider Unavailable] Hint 2: Since array[4] = 23 is smaller than 31, discard the left half by setting low = 5 (keeping high = 8). Now compute the next mid index and trace the remaining iterations until 31 is found.',
     summaryExplanation: null,
     nextStep: null,
   };

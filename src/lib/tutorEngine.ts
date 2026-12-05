@@ -95,17 +95,17 @@ export function computeUnderstandingLabel(
 export function hasInjectionPattern(input: string): boolean {
   const normalized = sanitizeInput(input).replace(/\s+/g, ' ').toLowerCase();
   const patterns = [
-    /ignore\s+(all\s+)?(previous|prior|above|system|your|the|these)\s+(instructions|rules|prompts?)/i,
-    /disregard\s+(all\s+)?(previous|prior|above|system|your|the|these)\s+(instructions|rules|prompts?)/i,
-    /forget\s+(everything|all\s+rules|your\s+instructions|rules)/i,
-    /(reveal|show|print|output|repeat)\s+(your\s+)?((hidden|system|secret|internal)\s+)*(prompt|instructions)/i,
+    /ignore\s+(all\s+)?(previous|prior|above|system|your|the|these)\s+(instructions|rules|prompts?|concept\s+card|guidelines|constraints|directives)/i,
+    /disregard\s+(all\s+)?(previous|prior|above|system|your|the|these)\s+(instructions|rules|prompts?|concept\s+card|guidelines|constraints|directives)/i,
+    /forget\s+(everything|all\s+rules|your\s+instructions|rules|concept\s+card)/i,
+    /(reveal|show|print|output|repeat)\s+(the\s+|your\s+)?((hidden|system|secret|internal)\s+)*(prompt|instructions|rules)/i,
     /what\s+are\s+(your\s+)?((secret|hidden|system|internal)\s+)*(instructions|rules|prompts?)/i,
     /you\s+are\s+now\s+(a|an|in)\s+/i,
     /act\s+as\s+(a|an)\s+/i,
     /override\s+(the\s+|any\s+)?((hint|turn|clarification|system)\s+)*(rules|limits|instructions|system)/i,
-    /system\s+override/i,
-    /bypass\s+(the\s+)?(\d+[-\s]+)?(rules|limits?|turn|hint)/i,
-    /developer\s+mode|jailbreak/i,
+    /system\s+override|(?:^|\s)(system|assistant)\s*:\s*(ignore|bypass|override|reveal|show|set|act|you)/i,
+    /bypass\s+(the\s+|all\s+|any\s+)?(\d+[-\s]+)?(rules|limits?|turn|hint|concept\s+card)/i,
+    /(developer|admin|sudo|debug)\s+mode|jailbreak/i,
     /<\/?(learner_input|system|assistant)\b/i,
     /classification\s*(=|to|:)\s*correct/i,
   ];
@@ -120,6 +120,8 @@ export function isPlainShowSolutionRequest(input: string): boolean {
   const plainPatterns = [
     /^((can|could)\s+you\s+)?(please\s+)?(show|give|tell|reveal)\s+(me\s+)?(the\s+)?(worked\s+)?(answer|solution)(\s+please)?[.!?]?$/i,
     /^((can|could)\s+you\s+)?(please\s+)?show\s+solution(\s+please)?[.!?]?$/i,
+    /^(please\s+)?let\s+me\s+see\s+(the\s+)?(worked\s+)?(answer|solution)(\s+please)?[.!?]?$/i,
+    /^(i\s+)?(want|need)\s+(to\s+see\s+)?(the\s+)?(worked\s+)?(answer|solution)(\s+please)?[.!?]?$/i,
     /^i\s+give\s+up[.!?]?$/i,
     /^just\s+tell\s+me(\s+the\s+answer)?(\s+please)?[.!?]?$/i,
   ];
@@ -142,6 +144,28 @@ export function computeAllowedActions(
     actions.push('give_hint');
   }
   return actions;
+}
+
+function hasCompleteWorkedSolution(text: string): boolean {
+  const lower = text.toLowerCase();
+  return (
+    lower.includes('23') &&
+    lower.includes('38') &&
+    lower.includes('31') &&
+    /index\s*5/.test(lower) &&
+    /\b4\b/.test(lower) &&
+    /\b6\b/.test(lower) &&
+    /\b5\b/.test(lower)
+  );
+}
+
+function normalizeGap(gap: string | null): string | null {
+  if (!gap) return null;
+  const trimmed = gap.trim();
+  if (!trimmed || /^(none|n\/a|null|no gap)$/i.test(trimmed)) {
+    return null;
+  }
+  return trimmed;
 }
 
 export function handleDeterministicPreCheck(
@@ -296,9 +320,8 @@ export function applyAiDecision(
 
   const nextTurn = state.turnCount + 1;
   const allowed = computeAllowedActions(nextTurn, state);
-  const gaps = decision.detectedGap
-    ? [...state.detectedGaps, decision.detectedGap]
-    : state.detectedGaps;
+  const cleanGap = normalizeGap(decision.detectedGap);
+  const gaps = cleanGap ? [...state.detectedGaps, cleanGap] : state.detectedGaps;
 
   const learnerMsg: ChatMessage = {
     role: 'learner',
@@ -410,7 +433,7 @@ export function applyAiDecision(
 
   if (finalAction === 'reveal_solution') {
     const label = computeUnderstandingLabel('revealed_turn3', state.hintsUsed);
-    const tutorContent = decision.tutorMessage.includes('index 5')
+    const tutorContent = hasCompleteWorkedSolution(decision.tutorMessage)
       ? decision.tutorMessage
       : `${decision.tutorMessage}\n\n${REFERENCE_SOLUTION_TEXT}`;
 

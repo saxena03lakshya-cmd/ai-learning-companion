@@ -17,7 +17,9 @@ import {
   RunState,
 } from '@/lib/tutorEngine';
 
-const GEMINI_TIMEOUT_MS = 12000;
+// Keep timeout under Vercel Hobby's 10s default so fallback triggers before a 504
+export const maxDuration = 25;
+const GEMINI_TIMEOUT_MS = 8500;
 
 const chatMessageSchema = z.object({
   role: z.enum(['learner', 'tutor']),

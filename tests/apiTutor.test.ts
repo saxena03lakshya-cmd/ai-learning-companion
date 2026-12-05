@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { GET as healthGet } from '@/app/api/health/route';
 import { POST } from '@/app/api/tutor/route';
 import { createInitialRunState, RunState } from '@/lib/tutorEngine';
 
@@ -10,7 +11,13 @@ function makeRequest(body: unknown) {
   });
 }
 
-describe('POST /api/tutor integration', () => {
+describe('POST /api/tutor & GET /api/health integration', () => {
+  it('returns 200 healthy from GET /api/health', async () => {
+    const res = await healthGet();
+    expect(res.status).toBe(200);
+    const data = await res.json();
+    expect(data).toEqual({ ok: true, status: 'healthy' });
+  });
   it('returns 400 on invalid payload', async () => {
     const res = await POST(makeRequest({ bad: true }));
     expect(res.status).toBe(400);

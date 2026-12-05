@@ -45,6 +45,10 @@ An interactive AI-powered Socratic tutor that guides learners to understand **Bi
    npm run dev
    ```
 
+## Deploying on Render (Free Tier)
+- Includes `render.yaml`, `.npmrc`, `GET /api/health`, and `next start -H 0.0.0.0`.
+- Connect your public GitHub repo in Render (`New +` → `Web Service` or `Blueprint`), set **Build Command** `npm install && npm run build`, **Start Command** `npm run start`, **Health Check Path** `/api/health`, and add `GEMINI_API_KEY` under **Environment Variables**.
+
 ## Known Limitations
 - Scoped exclusively to the Binary Search Concept Card as required by the challenge.
 - Session state and dashboard analytics are held in client memory per run (no database or student PII stored).

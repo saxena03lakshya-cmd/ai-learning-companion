@@ -164,6 +164,43 @@ export default function VisualizerPanel({ isDark }: { isDark: boolean }) {
         </p>
       </div>
 
+      {/* Live Progressive Trace Table (builds up to current step) */}
+      <div className="mt-5 overflow-x-auto rounded-[14px] border-2 border-[#1a1817]">
+        <table className="w-full text-left text-xs">
+          <thead
+            className={`font-display text-[11px] uppercase tracking-wider ${
+              isDark ? 'bg-slate-800 text-slate-200' : 'bg-[#f8f3ca] text-black'
+            }`}
+          >
+            <tr>
+              <th className="px-3 py-2">Step</th>
+              <th className="px-3 py-2">low</th>
+              <th className="px-3 py-2">high</th>
+              <th className="px-3 py-2">mid</th>
+              <th className="px-3 py-2">array[mid]</th>
+              <th className="px-3 py-2">Outcome</th>
+            </tr>
+          </thead>
+          <tbody className={isDark ? 'bg-slate-900 text-slate-200' : 'bg-white text-black'}>
+            {steps.slice(0, safeStepIdx + 1).map((s) => (
+              <tr
+                key={s.step}
+                className={`border-t ${
+                  isDark ? 'border-slate-800' : 'border-black/10'
+                } ${s.step === current.step ? (isDark ? 'bg-[#22c58e]/15' : 'bg-[#c4f4d0]/40') : ''}`}
+              >
+                <td className="px-3 py-2 font-bold">{s.step}</td>
+                <td className="px-3 py-2 font-mono">{s.low}</td>
+                <td className="px-3 py-2 font-mono">{s.high}</td>
+                <td className="px-3 py-2 font-mono font-bold">{s.mid ?? '—'}</td>
+                <td className="px-3 py-2 font-mono font-bold">{s.midVal ?? '—'}</td>
+                <td className="px-3 py-2 font-medium">{s.decision}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
       {/* Controls */}
       <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-2.5">

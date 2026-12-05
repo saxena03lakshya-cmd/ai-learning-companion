@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { buildBinarySearchSteps } from '@/lib/binarySearchTrace';
+import { buildBinarySearchSteps, VISUALIZER_PRESETS } from '@/lib/binarySearchTrace';
 import { PRACTICE_ARRAY, TARGET_ELEMENT } from '@/lib/conceptCard';
+import { aiTurnDecisionSchema } from '@/lib/prompts';
 import { getActionBadge, getLatestAlert } from '@/lib/tutorPresentation';
 
 describe('Binary Search Visualizer & Presentation Helpers', () => {
@@ -38,9 +39,19 @@ describe('Binary Search Visualizer & Presentation Helpers', () => {
     expect(s6.length).toBe(1);
     expect(s6[0].found).toBe(true);
     expect(s6[0].mid).toBe(0);
+
+    // Every preset in VISUALIZER_PRESETS terminates cleanly with non-empty explanations
+    for (const preset of VISUALIZER_PRESETS) {
+      const trace = buildBinarySearchSteps(preset.array, preset.target);
+      expect(trace.length).toBeGreaterThanOrEqual(1);
+      expect(trace[trace.length - 1].terminated).toBe(true);
+      for (const step of trace) {
+        expect(step.whyExplanation.length).toBeGreaterThan(10);
+      }
+    }
   });
 
-  it('returns consistent UI badges and alert metadata', () => {
+  it('returns consistent UI badges, alerts, and rejects whitespace-only AI messages', () => {
     expect(getActionBadge(undefined)).toBeNull();
     expect(getActionBadge('give_hint')?.label).toBe('Progressive Hint');
     expect(getLatestAlert('reveal_solution', 'show_solution')?.title).toBe(
@@ -49,5 +60,15 @@ describe('Binary Search Visualizer & Presentation Helpers', () => {
     expect(getLatestAlert('reveal_solution', 'revealed_turn3')?.title).toBe(
       'Final Turn Reached — Solution Revealed'
     );
+
+    const blankMsgResult = aiTurnDecisionSchema.safeParse({
+      classification: 'partial',
+      detectedGap: 'gap',
+      action: 'give_hint',
+      tutorMessage: '    ',
+      summaryExplanation: null,
+      nextStep: null,
+    });
+    expect(blankMsgResult.success).toBe(false);
   });
 });

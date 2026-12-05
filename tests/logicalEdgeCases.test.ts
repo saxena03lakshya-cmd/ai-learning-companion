@@ -173,4 +173,38 @@ describe('Deep Logical Verification & Edge Cases (2,500+ cases)', () => {
     }
     expect(cases).toBe(500);
   });
+
+  it('6. Prior Turn 1 mistakes never poison a complete corrected Turn 2 trace & confused help gets Hint 1', () => {
+    // Turn 1 had out-of-order confusion ("index 5 is 31?"), Turn 2 corrects with full valid trace
+    const s1 = applyAiDecision(
+      createInitialRunState(),
+      'Maybe index 5 is 31? Wait no, mid=4?',
+      {
+        classification: 'partial',
+        detectedGap: 'Missing full trace',
+        action: 'give_hint',
+        tutorMessage: 'Hint 1',
+        summaryExplanation: null,
+        nextStep: null,
+      },
+      true
+    );
+    const s2Dec = evaluateWithFallback(
+      s1,
+      'low = 0, high = 8. Iteration 1: mid = 4, array[4] = 23, so low = 5. Iteration 2: mid = 6, array[6] = 38, so high = 5. Iteration 3: mid = 5, array[5] = 31, found at index 5. 3 middle elements inspected.'
+    );
+    expect(s2Dec.classification).toBe('correct');
+    expect(s2Dec.action).toBe('accept_correct');
+
+    // Confused / help phrasings must get Hint 1 (not off-topic redirect)
+    const confusedInputs = [
+      "I don't understand",
+      'I am confused, explain how to start',
+      'Not clear where to start',
+    ];
+    for (const msg of confusedInputs) {
+      const dec = evaluateWithFallback(createInitialRunState(), msg);
+      expect(dec.action).toBe('give_hint');
+    }
+  });
 });

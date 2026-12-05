@@ -156,6 +156,39 @@ export default function DashboardPanel({
           </ul>
         </div>
       </div>
+
+      {/* Crystal-Clear Understanding Level Scoring Guide */}
+      <div
+        className={`mt-6 rounded-[14px] border-2 p-5 ${
+          isDark
+            ? 'border-slate-600 bg-slate-900 text-slate-100'
+            : 'border-[#1a1817]/20 bg-[#faf7ee] text-black'
+        }`}
+      >
+        <h3 className="font-display text-base font-extrabold">
+          How Your Understanding Level Is Assigned
+        </h3>
+        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3 text-xs">
+          <div className="rounded-[10px] border border-black/15 bg-[#c4f4d0] p-3 text-black">
+            <p className="font-display font-extrabold">Demonstrated Understanding</p>
+            <p className="mt-1 font-medium text-black/80">
+              Completed the full trace accurately before receiving any hint (a neutral clarification does not lower this).
+            </p>
+          </div>
+          <div className="rounded-[10px] border border-black/15 bg-[#ffea9f] p-3 text-black">
+            <p className="font-display font-extrabold">Developing</p>
+            <p className="mt-1 font-medium text-black/80">
+              Completed the full trace accurately after receiving 1 or 2 progressive hints.
+            </p>
+          </div>
+          <div className="rounded-[10px] border border-black/15 bg-[#f2f2f2] p-3 text-black">
+            <p className="font-display font-extrabold">Getting Started</p>
+            <p className="mt-1 font-medium text-black/80">
+              Required the worked solution via Show Solution or after reaching the 3-turn limit.
+            </p>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

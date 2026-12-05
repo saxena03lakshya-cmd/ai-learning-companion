@@ -573,8 +573,14 @@ export default function HomePage() {
                           {runState.summary.label}
                         </span>
 
+                        <p className="mt-2.5 text-xs font-bold opacity-75">
+                          Evidence: {runState.turnCount} turn{runState.turnCount !== 1 ? 's' : ''} used ·{' '}
+                          {runState.hintsUsed} hint{runState.hintsUsed !== 1 ? 's' : ''} given ·{' '}
+                          {runState.clarificationUsed ? 'Clarification used' : 'No clarification'}
+                        </p>
+
                         <p
-                          className={`mt-3 max-w-lg text-sm font-medium leading-relaxed ${
+                          className={`mt-2.5 max-w-lg text-sm font-medium leading-relaxed ${
                             isDark ? 'text-slate-300' : 'text-black/75'
                           }`}
                         >

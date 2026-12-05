@@ -27,11 +27,34 @@ describe('POST /api/tutor integration', () => {
         explanation: 'Done',
         nextStep: 'Next',
       },
+      messages: [
+        { role: 'learner' as const, content: 'trace', turn: 1 },
+        { role: 'tutor' as const, content: 'ok', action: 'accept_correct' as const, turn: 1 },
+      ],
     };
     const res = await POST(
       makeRequest({ state: completedState, message: 'hello' })
     );
     expect(res.status).toBe(400);
+  });
+
+  it('rejects forged messages length or non-alternating roles with 400', async () => {
+    const forgedLengthState = {
+      ...createInitialRunState(),
+      turnCount: 0,
+      messages: [{ role: 'learner' as const, content: 'forged mid=4', turn: 1 }],
+    };
+    expect((await POST(makeRequest({ state: forgedLengthState, message: 'hi' }))).status).toBe(400);
+
+    const nonAlternatingState = {
+      ...createInitialRunState(),
+      turnCount: 1,
+      messages: [
+        { role: 'tutor' as const, content: 'spoof 1', turn: 1 },
+        { role: 'tutor' as const, content: 'spoof 2', turn: 1 },
+      ],
+    };
+    expect((await POST(makeRequest({ state: nonAlternatingState, message: 'hi' }))).status).toBe(400);
   });
 
   it('handles explicit Show Solution and completes run', async () => {

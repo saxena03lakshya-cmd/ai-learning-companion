@@ -70,9 +70,16 @@ const runStateSchema = z
         : s.outcome !== null && s.summary !== null,
     { message: 'status inconsistent with outcome/summary' }
   )
-  .refine((s) => s.messages.length <= MAX_TURNS * 2, {
-    message: 'messages exceed maximum run length',
-  });
+  .refine((s) => s.messages.length === s.turnCount * 2, {
+    message: 'messages length must match turnCount',
+  })
+  .refine(
+    (s) =>
+      s.messages.every((m, idx) =>
+        idx % 2 === 0 ? m.role === 'learner' : m.role === 'tutor'
+      ),
+    { message: 'messages must alternate strictly between learner and tutor' }
+  );
 
 const requestSchema = z.object({
   state: runStateSchema,
@@ -87,9 +94,14 @@ async function callGeminiWithTimeout(
   allowedActions: ReturnType<typeof computeAllowedActions>
 ) {
   const ai = new GoogleGenAI({ apiKey });
-  const timeoutPromise = new Promise<never>((_, reject) =>
-    setTimeout(() => reject(new Error('Gemini API request timed out')), GEMINI_TIMEOUT_MS)
-  );
+  let timerId: ReturnType<typeof setTimeout> | undefined;
+
+  const timeoutPromise = new Promise<never>((_, reject) => {
+    timerId = setTimeout(
+      () => reject(new Error('Gemini API request timed out')),
+      GEMINI_TIMEOUT_MS
+    );
+  });
 
   const apiPromise = ai.models.generateContent({
     model: 'gemini-2.5-flash',
@@ -102,7 +114,13 @@ async function callGeminiWithTimeout(
     },
   });
 
-  return Promise.race([apiPromise, timeoutPromise]);
+  try {
+    return await Promise.race([apiPromise, timeoutPromise]);
+  } finally {
+    if (timerId !== undefined) {
+      clearTimeout(timerId);
+    }
+  }
 }
 
 export async function POST(request: Request) {

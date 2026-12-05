@@ -16,7 +16,9 @@ describe('POST /api/tutor & GET /api/health integration', () => {
     const res = await healthGet();
     expect(res.status).toBe(200);
     const data = await res.json();
-    expect(data).toEqual({ ok: true, status: 'healthy' });
+    expect(data.ok).toBe(true);
+    expect(data.status).toBe('healthy');
+    expect(typeof data.aiConfigured).toBe('boolean');
   });
   it('returns 400 on invalid payload', async () => {
     const res = await POST(makeRequest({ bad: true }));

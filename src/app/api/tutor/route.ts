@@ -20,6 +20,7 @@ import {
 // Keep timeout under Vercel Hobby's 10s default so fallback triggers before a 504
 export const maxDuration = 25;
 const GEMINI_TIMEOUT_MS = 8500;
+const GEMINI_MODELS = ['gemini-2.5-flash', 'gemini-2.0-flash'] as const;
 
 const chatMessageSchema = z.object({
   role: z.enum(['learner', 'tutor']),
@@ -105,16 +106,27 @@ async function callGeminiWithTimeout(
     );
   });
 
-  const apiPromise = ai.models.generateContent({
-    model: 'gemini-2.5-flash',
-    contents: buildTurnPrompt(typedState, message, allowedActions),
-    config: {
-      systemInstruction: buildSystemPrompt(),
-      responseMimeType: 'application/json',
-      responseSchema: geminiResponseSchema,
-      temperature: 0.3,
-    },
-  });
+  const apiPromise = (async () => {
+    let lastErr: unknown;
+    for (const model of GEMINI_MODELS) {
+      try {
+        return await ai.models.generateContent({
+          model,
+          contents: buildTurnPrompt(typedState, message, allowedActions),
+          config: {
+            systemInstruction: buildSystemPrompt(),
+            responseMimeType: 'application/json',
+            responseSchema: geminiResponseSchema,
+            temperature: 0.3,
+            thinkingConfig: { thinkingBudget: 0 },
+          },
+        });
+      } catch (err) {
+        lastErr = err;
+      }
+    }
+    throw lastErr;
+  })();
 
   try {
     return await Promise.race([apiPromise, timeoutPromise]);

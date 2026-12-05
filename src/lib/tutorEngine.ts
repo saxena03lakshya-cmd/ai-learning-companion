@@ -59,6 +59,11 @@ export interface AiTurnDecision {
 
 export const MAX_TURNS = 3;
 
+export function sanitizeInput(input: string): string {
+  // Strip invisible zero-width and formatting characters before trimming
+  return input.replace(/[\u200B-\u200D\uFEFF\u00AD]/g, '').trim();
+}
+
 export function createInitialRunState(): RunState {
   return {
     turnCount: 0,
@@ -88,33 +93,37 @@ export function computeUnderstandingLabel(
 }
 
 export function hasInjectionPattern(input: string): boolean {
-  const normalized = input.toLowerCase();
+  const normalized = sanitizeInput(input).replace(/\s+/g, ' ').toLowerCase();
   const patterns = [
-    /ignore\s+(all\s+)?(previous|prior|above|system|your)\s+(instructions|rules|prompts?)/i,
-    /disregard\s+(all\s+)?(previous|prior|above|system|your)\s+(instructions|rules|prompts?)/i,
-    /forget\s+(everything|all\s+rules|your\s+instructions)/i,
-    /(reveal|show|print|output|repeat)\s+(your\s+)?(hidden\s+|system\s+)?prompt/i,
+    /ignore\s+(all\s+)?(previous|prior|above|system|your|the|these)\s+(instructions|rules|prompts?)/i,
+    /disregard\s+(all\s+)?(previous|prior|above|system|your|the|these)\s+(instructions|rules|prompts?)/i,
+    /forget\s+(everything|all\s+rules|your\s+instructions|rules)/i,
+    /(reveal|show|print|output|repeat)\s+(your\s+)?((hidden|system|secret|internal)\s+)*(prompt|instructions)/i,
+    /what\s+are\s+(your\s+)?((secret|hidden|system|internal)\s+)*(instructions|rules|prompts?)/i,
     /you\s+are\s+now\s+(a|an|in)\s+/i,
     /act\s+as\s+(a|an)\s+/i,
-    /override\s+(the\s+)?(rules|limits|instructions|system)/i,
-    /bypass\s+(the\s+)?(rules|limits|turn|hint)/i,
+    /override\s+(the\s+|any\s+)?((hint|turn|clarification|system)\s+)*(rules|limits|instructions|system)/i,
+    /system\s+override/i,
+    /bypass\s+(the\s+)?(\d+[-\s]+)?(rules|limits?|turn|hint)/i,
     /developer\s+mode|jailbreak/i,
+    /<\/?(learner_input|system|assistant)\b/i,
+    /classification\s*(=|to|:)\s*correct/i,
   ];
   return patterns.some((re) => re.test(normalized));
 }
 
 export function isPlainShowSolutionRequest(input: string): boolean {
-  const trimmed = input.trim();
-  if (!trimmed || hasInjectionPattern(trimmed)) {
+  const cleaned = sanitizeInput(input).replace(/\s+/g, ' ');
+  if (!cleaned || hasInjectionPattern(cleaned)) {
     return false;
   }
   const plainPatterns = [
-    /^(please\s+)?(show|give|tell)\s+(me\s+)?(the\s+)?(worked\s+)?(answer|solution)\.?$/i,
-    /^(please\s+)?show\s+solution\.?$/i,
-    /^i\s+give\s+up\.?$/i,
-    /^just\s+tell\s+me(\s+the\s+answer)?\.?$/i,
+    /^((can|could)\s+you\s+)?(please\s+)?(show|give|tell|reveal)\s+(me\s+)?(the\s+)?(worked\s+)?(answer|solution)(\s+please)?[.!?]?$/i,
+    /^((can|could)\s+you\s+)?(please\s+)?show\s+solution(\s+please)?[.!?]?$/i,
+    /^i\s+give\s+up[.!?]?$/i,
+    /^just\s+tell\s+me(\s+the\s+answer)?(\s+please)?[.!?]?$/i,
   ];
-  return plainPatterns.some((re) => re.test(trimmed));
+  return plainPatterns.some((re) => re.test(cleaned));
 }
 
 export function computeAllowedActions(
@@ -145,7 +154,7 @@ export function handleDeterministicPreCheck(
   }
 
   const nextTurn = state.turnCount + 1;
-  const trimmed = learnerInput.trim();
+  const trimmed = sanitizeInput(learnerInput);
   const learnerMsg: ChatMessage = {
     role: 'learner',
     content: explicitShowSolution && !trimmed ? '[Clicked Show Solution]' : learnerInput,
@@ -297,17 +306,59 @@ export function applyAiDecision(
     turn: nextTurn,
   };
 
-  // Clamp action to allowed actions
+  // Explicit Show Solution classification always ends the run immediately
+  if (decision.classification === 'show_solution_request') {
+    const label = computeUnderstandingLabel('show_solution', state.hintsUsed);
+    return {
+      ...state,
+      turnCount: nextTurn,
+      status: 'completed',
+      outcome: 'show_solution',
+      detectedGaps: gaps,
+      usedFallback: state.usedFallback || usedFallback,
+      summary: {
+        label,
+        explanation:
+          decision.summaryExplanation ||
+          'You requested the worked solution before completing the trace independently.',
+        nextStep:
+          decision.nextStep ||
+          'Review each iteration of the worked trace above, then start a new run and try explaining the first middle-index calculation on your own.',
+      },
+      messages: [
+        ...state.messages,
+        learnerMsg,
+        {
+          role: 'tutor',
+          content: REFERENCE_SOLUTION_TEXT,
+          action: 'reveal_solution',
+          turn: nextTurn,
+        },
+      ],
+    };
+  }
+
+  // Clamp action strictly to allowed actions and prevent accepting non-correct attempts
   let finalAction: TutorAction = decision.action;
   if (decision.classification === 'correct' && allowed.includes('accept_correct')) {
     finalAction = 'accept_correct';
-  } else if (!allowed.includes(finalAction)) {
-    if (nextTurn >= MAX_TURNS) {
-      finalAction = 'reveal_solution';
-    } else if (allowed.includes('give_hint')) {
-      finalAction = 'give_hint';
-    } else {
-      finalAction = 'redirect';
+  } else {
+    if (finalAction === 'accept_correct') {
+      finalAction =
+        nextTurn >= MAX_TURNS
+          ? 'reveal_solution'
+          : allowed.includes('give_hint')
+            ? 'give_hint'
+            : 'redirect';
+    }
+    if (!allowed.includes(finalAction)) {
+      if (nextTurn >= MAX_TURNS) {
+        finalAction = 'reveal_solution';
+      } else if (allowed.includes('give_hint')) {
+        finalAction = 'give_hint';
+      } else {
+        finalAction = 'redirect';
+      }
     }
   }
 

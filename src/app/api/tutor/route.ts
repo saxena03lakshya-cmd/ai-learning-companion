@@ -11,6 +11,7 @@ import {
 import {
   applyAiDecision,
   computeAllowedActions,
+  getMaxHintsForRun,
   handleDeterministicPreCheck,
   MAX_TURNS,
   RunState,
@@ -31,27 +32,35 @@ const chatMessageSchema = z.object({
   turn: z.number().optional(),
 });
 
-const runStateSchema = z.object({
-  turnCount: z.number().int().min(0).max(MAX_TURNS),
-  hintsUsed: z.number().int().min(0).max(2),
-  clarificationUsed: z.boolean(),
-  status: z.enum(['active', 'completed']),
-  outcome: z.enum(['correct', 'revealed_turn3', 'show_solution']).nullable(),
-  summary: z
-    .object({
-      label: z.enum([
-        'Demonstrated Understanding',
-        'Developing',
-        'Getting Started',
-      ]),
-      explanation: z.string(),
-      nextStep: z.string(),
-    })
-    .nullable(),
-  detectedGaps: z.array(z.string()),
-  messages: z.array(chatMessageSchema),
-  usedFallback: z.boolean(),
-});
+const runStateSchema = z
+  .object({
+    turnCount: z.number().int().min(0).max(MAX_TURNS),
+    hintsUsed: z.number().int().min(0).max(2),
+    clarificationUsed: z.boolean(),
+    status: z.enum(['active', 'completed']),
+    outcome: z.enum(['correct', 'revealed_turn3', 'show_solution']).nullable(),
+    summary: z
+      .object({
+        label: z.enum([
+          'Demonstrated Understanding',
+          'Developing',
+          'Getting Started',
+        ]),
+        explanation: z.string(),
+        nextStep: z.string(),
+      })
+      .nullable(),
+    detectedGaps: z.array(z.string()),
+    messages: z.array(chatMessageSchema),
+    usedFallback: z.boolean(),
+  })
+  .refine((s) => s.hintsUsed <= getMaxHintsForRun(s.clarificationUsed), {
+    message: 'hintsUsed exceeds maximum allowed for this run',
+  })
+  .refine(
+    (s) => s.hintsUsed + (s.clarificationUsed ? 1 : 0) <= s.turnCount,
+    { message: 'hints and clarifications cannot exceed turnCount' }
+  );
 
 const requestSchema = z.object({
   state: runStateSchema,
@@ -60,8 +69,17 @@ const requestSchema = z.object({
 });
 
 export async function POST(request: Request) {
+  let body: unknown;
   try {
-    const body = await request.json();
+    body = await request.json();
+  } catch {
+    return NextResponse.json(
+      { error: 'Invalid JSON request body' },
+      { status: 400 }
+    );
+  }
+
+  try {
     const parsed = requestSchema.safeParse(body);
 
     if (!parsed.success) {

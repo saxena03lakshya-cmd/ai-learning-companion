@@ -2,7 +2,7 @@
 
 :root {
   --background: #8fd2db;
-  --foreground: #141413;
+  --foreground: #0f172a;
 }
 
 @theme inline {
@@ -14,14 +14,21 @@
 }
 
 body {
-  background: linear-gradient(180deg, #74c4d0 0%, #9fdce3 42%, #cbecee 100%);
-  background-attachment: fixed;
   color: var(--foreground);
   font-family: var(--font-inter), "Inter", ui-sans-serif, system-ui, sans-serif;
 }
 
 .font-display {
   font-family: var(--font-jakarta), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Light vs Dark Sky & Building Surfaces */
+.sky-light {
+  background: linear-gradient(180deg, #74c4d0 0%, #9fdce3 44%, #cbecee 100%);
+}
+
+.sky-dark {
+  background: linear-gradient(180deg, #111827 0%, #1e293b 50%, #0f172a 100%);
 }
 
 /* Comic-Book Building Card & Cornice Roof Architecture */
@@ -32,9 +39,19 @@ body {
   overflow: hidden;
 }
 
+.dark-theme .building-shell {
+  border-color: #334155;
+  box-shadow: 12px 12px 0px rgba(0, 0, 0, 0.45);
+}
+
 .building-cornice {
   background: linear-gradient(180deg, #faf4dc 0%, #ebe0be 100%);
   border-bottom: 2.5px solid #1a1817;
+}
+
+.dark-theme .building-cornice {
+  background: linear-gradient(180deg, #334155 0%, #1e293b 100%);
+  border-bottom-color: #475569;
 }
 
 .building-terracotta-facade {
@@ -45,11 +62,19 @@ body {
   background-size: 28px 14px;
 }
 
+.dark-theme .building-terracotta-facade {
+  background-color: #5c3422;
+}
+
 .building-teal-facade {
   background-color: #215145;
   background-image:
     linear-gradient(180deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
   background-size: 100% 18px;
+}
+
+.dark-theme .building-teal-facade {
+  background-color: #13312a;
 }
 
 .figma-card {
@@ -59,11 +84,41 @@ body {
   box-shadow: 8px 8px 0px rgba(26, 24, 23, 0.16);
 }
 
+.dark-theme .figma-card {
+  background: #1e293b;
+  border-color: #475569;
+  color: #f8fafc;
+  box-shadow: 8px 8px 0px rgba(0, 0, 0, 0.45);
+}
+
 .figma-alert-sm {
   background: #fcfaf2;
   border: 2.5px solid #1a1817;
   border-radius: 16px;
   box-shadow: 8px 8px 0px rgba(26, 24, 23, 0.2);
+}
+
+.dark-theme .figma-alert-sm {
+  background: #1e293b;
+  border-color: #475569;
+  color: #f8fafc;
+  box-shadow: 8px 8px 0px rgba(0, 0, 0, 0.45);
+}
+
+/* Concentric Subtle Target Rings (from typography reference) */
+.concentric-rings {
+  background-image: radial-gradient(
+    circle at 18% 55%,
+    transparent 38px,
+    rgba(34, 197, 142, 0.16) 39px,
+    transparent 40px,
+    transparent 74px,
+    rgba(34, 197, 142, 0.14) 75px,
+    transparent 76px,
+    transparent 112px,
+    rgba(34, 197, 142, 0.1) 113px,
+    transparent 114px
+  );
 }
 
 /* Gentle Cartoon Cloud Drift */
@@ -188,8 +243,8 @@ body {
 }
 
 .cube-face-front {
-  background: #ffca0b;
-  color: #1a1817;
+  background: #22c58e;
+  color: #0f172a;
   transform: rotateY(0deg) translateZ(38px);
 }
 .cube-face-back {
@@ -198,7 +253,7 @@ body {
   transform: rotateY(180deg) translateZ(38px);
 }
 .cube-face-right {
-  background: #f8f3ca;
+  background: #ffca0b;
   color: #1a1817;
   font-size: 14px;
   transform: rotateY(90deg) translateZ(38px);

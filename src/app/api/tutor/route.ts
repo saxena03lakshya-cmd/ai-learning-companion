@@ -20,7 +20,7 @@ import {
 // Keep timeout under Vercel Hobby's 10s default so fallback triggers before a 504
 export const maxDuration = 25;
 const GEMINI_TIMEOUT_MS = 8500;
-const GEMINI_MODELS = ['gemini-2.5-flash', 'gemini-2.0-flash'] as const;
+const GEMINI_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-2.5-flash'] as const;
 
 const chatMessageSchema = z.object({
   role: z.enum(['learner', 'tutor']),

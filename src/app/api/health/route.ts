@@ -10,9 +10,8 @@ export async function GET(request: Request) {
     try {
       const ai = new GoogleGenAI({ apiKey });
       const res = await ai.models.generateContent({
-        model: 'gemini-2.5-flash',
+        model: 'gemini-3.5-flash-lite',
         contents: 'Say OK',
-        config: { thinkingConfig: { thinkingBudget: 0 } },
       });
       return NextResponse.json({
         ok: true,

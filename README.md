@@ -9,7 +9,7 @@ An interactive AI-powered Socratic tutor that guides learners to understand **Bi
 
 ## Technology Stack
 - **Frontend & Serverless Proxy:** Next.js (App Router), React, TypeScript, Tailwind CSS
-- **Generative AI:** Google Gemini API (`@google/genai`, `gemini-2.5-flash`) with Structured JSON Outputs
+- **Generative AI:** Google Gemini API (`@google/genai`, `gemini-3.5-flash-lite`) with Structured JSON Outputs
 - **Validation & Testing:** Zod, Vitest (5 test suites covering 5,000+ state, fuzz, logical, and API cases)
 
 ## Key Features & Architecture
@@ -56,4 +56,4 @@ An interactive AI-powered Socratic tutor that guides learners to understand **Bi
 ---
 
 ## Project Description (≤150 words)
-AI Learning Companion is a Socratic Binary Search tutor built with Next.js, TypeScript, and the Gemini API (`gemini-2.5-flash`). Instead of revealing answers immediately, it pairs a deterministic application state machine with structured AI evaluation grounded in the Binary Search Concept Card. The backend strictly enforces the 3-turn limit, 2-hint cap, Turn-1-only neutral clarification rule, and prompt-injection defenses while keeping the API key server-side. Learners see the practice array and target throughout the run, explore an interactive Visualizer, Pseudocode breakdown, Flow & FAQ, and ephemeral Dashboard, receive misconception-targeted hints, can request the worked solution at any time, and finish with an evidence-based understanding label (`Demonstrated Understanding`, `Developing`, or `Getting Started`) and a personalized next step.
+AI Learning Companion is a Socratic Binary Search tutor built with Next.js, TypeScript, and the Gemini API (`gemini-3.5-flash-lite`). Instead of revealing answers immediately, it pairs a deterministic application state machine with structured AI evaluation grounded in the Binary Search Concept Card. The backend strictly enforces the 3-turn limit, 2-hint cap, Turn-1-only neutral clarification rule, and prompt-injection defenses while keeping the API key server-side. Learners see the practice array and target throughout the run, explore an interactive Visualizer, Pseudocode breakdown, Flow & FAQ, and ephemeral Dashboard, receive misconception-targeted hints, can request the worked solution at any time, and finish with an evidence-based understanding label (`Demonstrated Understanding`, `Developing`, or `Getting Started`) and a personalized next step.

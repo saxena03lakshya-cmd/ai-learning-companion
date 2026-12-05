@@ -1,5 +1,7 @@
 'use client';
 
+import { useEffect } from 'react';
+
 /** Scrollable Concept Card modal detailing Binary Search intuition, steps, and edge cases. */
 export default function ConceptCardModal({
   isDark,
@@ -8,6 +10,15 @@ export default function ConceptCardModal({
   isDark: boolean;
   onClose: () => void;
 }) {
+  useEffect(() => {
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [onClose]);
   return (
     <div
       role="dialog"

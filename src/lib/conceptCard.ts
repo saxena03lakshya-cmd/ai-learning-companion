@@ -8,12 +8,15 @@ export const REFERENCE_TRACE = [
 ] as const;
 
 export const REFERENCE_SOLUTION_TEXT = [
-  'Here is the worked solution for locating 31 in [3, 8, 12, 17, 23, 31, 38, 42, 56]:',
+  'Here is the worked solution with a step-by-step explanation for locating 31 in [3, 8, 12, 17, 23, 31, 38, 42, 56]:',
   '',
-  '• Initial boundaries: low = 0, high = 8',
-  '• Iteration 1: mid = floor((0 + 8) / 2) = 4, array[4] = 23. Since 31 > 23, search the right half by setting low = 5.',
-  '• Iteration 2: mid = floor((5 + 8) / 2) = 6, array[6] = 38. Since 31 < 38, search the left half by setting high = 5.',
-  '• Iteration 3: mid = floor((5 + 5) / 2) = 5, array[5] = 31. Target found!',
+  '• Initial boundaries: low = 0 (first index), high = 8 (last index of the 9-element array).',
+  '• Iteration 1: mid = floor((0 + 8) / 2) = 4, and array[4] = 23.',
+  '  Why update? Because the array is sorted ascending and 31 > 23, every element at indices 0..4 is too small. We discard the left half by setting low = mid + 1 = 5 (high stays 8).',
+  '• Iteration 2: mid = floor((5 + 8) / 2) = floor(6.5) = 6, and array[6] = 38.',
+  '  Why update? Because 31 < 38, every element at indices 6..8 is too large. We discard the right half by setting high = mid - 1 = 5 (low stays 5).',
+  '• Iteration 3: mid = floor((5 + 5) / 2) = 5, and array[5] = 31.',
+  '  Why terminate? array[mid] equals the target 31, so the search succeeds immediately!',
   '',
   'Final Result: Target 31 is found at index 5 after inspecting 3 middle elements (mid sequence: 4, 6, 5).',
 ].join('\n');

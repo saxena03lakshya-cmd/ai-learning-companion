@@ -11,6 +11,21 @@ export interface CompletedRunRecord {
   usedFallback: boolean;
 }
 
+const CHECKPOINTS = [
+  'Why Binary Search requires sorted ascending input',
+  'How the middle index is calculated: mid = floor((low + high) / 2)',
+  'Why one half of the search range can be safely discarded',
+  'How low = mid + 1 and high = mid - 1 update boundaries',
+  'Why the algorithm terminates when found or when low > high',
+] as const;
+
+const LABEL_BADGE_BG: Record<UnderstandingLabel, string> = {
+  'Demonstrated Understanding': 'bg-[#c4f4d0]',
+  Developing: 'bg-[#ffca0b]',
+  'Getting Started': 'bg-[#f2f2f2]',
+};
+
+/** Ephemeral in-memory session dashboard showing run metrics without storing PII. */
 export default function DashboardPanel({
   history,
   onClearHistory,
@@ -27,14 +42,6 @@ export default function DashboardPanel({
   const avgTurns = total
     ? (history.reduce((sum, r) => sum + r.turns, 0) / total).toFixed(1)
     : '0.0';
-
-  const checkpoints = [
-    'Why Binary Search requires sorted input',
-    'How the middle index is calculated: floor((low + high) / 2)',
-    'Why half of the search range is discarded each iteration',
-    'How low = mid + 1 and high = mid - 1 update',
-    'Why the algorithm terminates when found or low > high',
-  ];
 
   return (
     <div className="figma-card p-6 sm:p-8">
@@ -62,10 +69,10 @@ export default function DashboardPanel({
         )}
       </div>
 
-      {/* Stat Cards */}
-      <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
+      {/* Stat Cards (all 3 understanding labels + totals) */}
+      <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-5">
         <div className="rounded-[14px] border-2 border-[#1a1817] bg-[#f8f3ca] p-4 text-black">
-          <p className="text-[11px] font-bold uppercase text-black/70">Runs Completed</p>
+          <p className="text-[11px] font-bold uppercase text-black/70">Runs</p>
           <p className="font-display mt-1 text-3xl font-extrabold">{total}</p>
         </div>
         <div className="rounded-[14px] border-2 border-[#1a1817] bg-[#c4f4d0] p-4 text-black">
@@ -77,12 +84,15 @@ export default function DashboardPanel({
           <p className="font-display mt-1 text-3xl font-extrabold">{developing}</p>
         </div>
         <div className="rounded-[14px] border-2 border-[#1a1817] bg-[#f2f2f2] p-4 text-black">
-          <p className="text-[11px] font-bold uppercase text-black/70">Avg Turns / Run</p>
+          <p className="text-[11px] font-bold uppercase text-black/70">Getting Started</p>
+          <p className="font-display mt-1 text-3xl font-extrabold">{gettingStarted}</p>
+        </div>
+        <div className="col-span-2 rounded-[14px] border-2 border-[#1a1817] bg-white p-4 text-black sm:col-span-1">
+          <p className="text-[11px] font-bold uppercase text-black/70">Avg Turns</p>
           <p className="font-display mt-1 text-3xl font-extrabold">{avgTurns}</p>
         </div>
       </div>
 
-      {/* Run History & Checkpoints */}
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
         <div
           className={`rounded-[14px] border-2 p-5 lg:col-span-7 ${
@@ -102,33 +112,24 @@ export default function DashboardPanel({
                 <div
                   key={run.id}
                   className={`flex flex-wrap items-center justify-between gap-2 rounded-[10px] border px-3.5 py-2.5 text-xs ${
-                    isDark
-                      ? 'border-slate-700 bg-slate-800'
-                      : 'border-black/15 bg-white'
+                    isDark ? 'border-slate-700 bg-slate-800' : 'border-black/15 bg-white'
                   }`}
                 >
                   <div className="font-bold">
-                    Run #{run.id} · {run.turns} turn{run.turns > 1 ? 's' : ''} · {run.hints} hint{run.hints !== 1 ? 's' : ''}
-                    {run.usedFallback ? ' (Fallback)' : ''}
+                    Run #{run.id} · {run.turns} turn{run.turns > 1 ? 's' : ''} · {run.hints} hint
+                    {run.hints !== 1 ? 's' : ''}
+                    {run.clarificationUsed ? ' · Clarified' : ''}
+                    {run.usedFallback ? ' · Fallback' : ''}
                   </div>
                   <span
                     className={`rounded-md px-2.5 py-0.5 font-extrabold text-black ${
-                      run.label === 'Demonstrated Understanding'
-                        ? 'bg-[#c4f4d0]'
-                        : run.label === 'Developing'
-                          ? 'bg-[#ffca0b]'
-                          : 'bg-[#f2f2f2]'
+                      LABEL_BADGE_BG[run.label]
                     }`}
                   >
                     {run.label}
                   </span>
                 </div>
               ))}
-              {gettingStarted > 0 && (
-                <p className="pt-1 text-xs font-medium opacity-75">
-                  Getting Started runs: {gettingStarted}
-                </p>
-              )}
             </div>
           )}
         </div>
@@ -143,8 +144,8 @@ export default function DashboardPanel({
           <h3 className="font-display text-base font-extrabold">
             Concept Card Checkpoints
           </h3>
-          <ul className="mt-3 space-y-2 text-xs font-medium">
-            {checkpoints.map((cp, i) => (
+          <ul className="mt-3 space-y-2.5 text-xs font-medium">
+            {CHECKPOINTS.map((cp, i) => (
               <li key={i} className="flex items-start gap-2">
                 <span className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded bg-[#22c58e] text-[10px] font-black text-[#0f172a]">
                   ✓

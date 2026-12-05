@@ -1,103 +1,39 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import {
+  buildBinarySearchSteps,
+  VISUALIZER_PRESETS,
+} from '@/lib/binarySearchTrace';
 
-interface VisualizerPreset {
-  id: string;
-  label: string;
-  array: number[];
-  target: number;
-}
-
-// Presets drawn from Concept Card Section F (kept separate from active Practice Problem unless completed)
-const PRESETS: VisualizerPreset[] = [
-  { id: 'found-right', label: 'Found in Right Half (Target 21)', array: [2, 5, 9, 14, 18, 21, 27], target: 21 },
-  { id: 'found-left', label: 'Found at Start (Target 2)', array: [2, 5, 9, 14, 18, 21, 27], target: 2 },
-  { id: 'absent', label: 'Target Absent (Target 6)', array: [1, 4, 7, 10, 13], target: 6 },
-];
-
-interface TraceStep {
-  step: number;
-  low: number;
-  high: number;
-  mid: number | null;
-  midVal: number | null;
-  decision: string;
-  found: boolean;
-  terminated: boolean;
-}
-
-function buildSteps(arr: number[], target: number): TraceStep[] {
-  const steps: TraceStep[] = [];
-  let low = 0;
-  let high = arr.length - 1;
-  let stepNum = 1;
-
-  while (low <= high) {
-    const mid = Math.floor((low + high) / 2);
-    const val = arr[mid];
-    if (val === target) {
-      steps.push({
-        step: stepNum,
-        low,
-        high,
-        mid,
-        midVal: val,
-        decision: `array[${mid}] == ${target}. Target found at index ${mid}!`,
-        found: true,
-        terminated: true,
-      });
-      return steps;
-    } else if (val < target) {
-      steps.push({
-        step: stepNum,
-        low,
-        high,
-        mid,
-        midVal: val,
-        decision: `array[${mid}] = ${val} < ${target}. Discard left half → set low = ${mid + 1}.`,
-        found: false,
-        terminated: false,
-      });
-      low = mid + 1;
-    } else {
-      steps.push({
-        step: stepNum,
-        low,
-        high,
-        mid,
-        midVal: val,
-        decision: `array[${mid}] = ${val} > ${target}. Discard right half → set high = ${mid - 1}.`,
-        found: false,
-        terminated: false,
-      });
-      high = mid - 1;
-    }
-    stepNum++;
-  }
-
-  steps.push({
-    step: stepNum,
-    low,
-    high,
-    mid: null,
-    midVal: null,
-    decision: `low (${low}) > high (${high}). Search range is empty — target ${target} is not present (-1).`,
-    found: false,
-    terminated: true,
-  });
-  return steps;
-}
-
+/** Interactive step-by-step Binary Search visualizer with play/pause and empty-array support. */
 export default function VisualizerPanel({ isDark }: { isDark: boolean }) {
   const [presetIdx, setPresetIdx] = useState(0);
   const [stepIdx, setStepIdx] = useState(0);
+  const [isPlaying, setIsPlaying] = useState(false);
 
-  const preset = PRESETS[presetIdx];
-  const steps = buildSteps(preset.array, preset.target);
-  const current = steps[Math.min(stepIdx, steps.length - 1)];
+  const preset = VISUALIZER_PRESETS[presetIdx];
+  const steps = buildBinarySearchSteps(preset.array, preset.target);
+  const safeStepIdx = Math.min(stepIdx, steps.length - 1);
+  const current = steps[safeStepIdx];
+  const activelyPlaying = isPlaying && safeStepIdx < steps.length - 1;
+
+  useEffect(() => {
+    if (!activelyPlaying) return;
+    const timer = setTimeout(() => {
+      setStepIdx((prev) => {
+        const next = Math.min(steps.length - 1, prev + 1);
+        if (next >= steps.length - 1) {
+          setIsPlaying(false);
+        }
+        return next;
+      });
+    }, 1100);
+    return () => clearTimeout(timer);
+  }, [activelyPlaying, steps.length]);
 
   function selectPreset(idx: number) {
+    setIsPlaying(false);
     setPresetIdx(idx);
     setStepIdx(0);
   }
@@ -113,12 +49,12 @@ export default function VisualizerPanel({ isDark }: { isDark: boolean }) {
             Watch <span className="text-[#22c58e]">Binary Search</span> Narrow the Range
           </h2>
           <p className={`mt-1 text-sm font-medium ${isDark ? 'text-slate-300' : 'text-black/70'}`}>
-            Uses Concept Card test arrays so your active practice trace stays unspoiled.
+            Explore all Concept Card edge cases (right half, boundaries, absent target, single element, empty array).
           </p>
         </div>
 
         <div className="flex flex-wrap gap-2">
-          {PRESETS.map((p, i) => (
+          {VISUALIZER_PRESETS.map((p, i) => (
             <button
               key={p.id}
               type="button"
@@ -153,43 +89,55 @@ export default function VisualizerPanel({ isDark }: { isDark: boolean }) {
         </span>
       </div>
 
-      {/* 3D Array Tiles with Active Window */}
-      <div className="mt-5 grid grid-cols-5 gap-2 sm:grid-cols-7">
-        {preset.array.map((val, idx) => {
-          const inRange = idx >= current.low && idx <= current.high;
-          const isMid = current.mid === idx;
-          const isFound = isMid && current.found;
+      {/* Array Visualization (handles empty array edge case cleanly) */}
+      {preset.array.length === 0 ? (
+        <div
+          className={`mt-5 rounded-[14px] border-2 border-dashed p-6 text-center text-sm font-bold ${
+            isDark
+              ? 'border-slate-600 bg-slate-900 text-slate-300'
+              : 'border-[#1a1817]/30 bg-[#faf7ee] text-black/80'
+          }`}
+        >
+          <code>[]</code> — Empty Array (length 0): <code>low = 0</code> and <code>high = -1</code>, so <code>low &gt; high</code> immediately.
+        </div>
+      ) : (
+        <div className="mt-5 grid grid-cols-5 gap-2 sm:grid-cols-7">
+          {preset.array.map((val, idx) => {
+            const inRange = idx >= current.low && idx <= current.high;
+            const isMid = current.mid === idx;
+            const isFound = isMid && current.found;
 
-          return (
-            <div
-              key={idx}
-              className={`flex flex-col items-center rounded-[12px] border-2 px-2 py-3 transition-all ${
-                isFound
-                  ? 'tile-keycap-found border-emerald-700 bg-[#c4f4d0] text-black'
-                  : isMid
-                    ? 'tile-keycap -translate-y-1 border-[#1a1817] bg-[#22c58e] text-[#0f172a]'
-                    : inRange
-                      ? 'tile-keycap border-[#1a1817] bg-white text-black'
-                      : isDark
-                        ? 'border-slate-700 bg-slate-800/60 text-slate-500 opacity-45'
-                        : 'border-black/15 bg-slate-100 text-slate-400 opacity-50'
-              }`}
-            >
-              <span className="text-[11px] font-bold">idx {idx}</span>
-              <span className="font-mono text-lg font-extrabold">{val}</span>
-              <div className="mt-1 flex gap-1 text-[10px] font-extrabold uppercase">
-                {idx === current.low && <span className="rounded bg-[#ffea9f] px-1 text-black">L</span>}
-                {isMid && <span className="rounded bg-black px-1 text-[#22c58e]">M</span>}
-                {idx === current.high && <span className="rounded bg-[#ffca0b] px-1 text-black">H</span>}
+            return (
+              <div
+                key={idx}
+                className={`flex flex-col items-center rounded-[12px] border-2 px-2 py-3 transition-all ${
+                  isFound
+                    ? 'tile-keycap-found border-emerald-700 bg-[#c4f4d0] text-black'
+                    : isMid
+                      ? 'tile-keycap -translate-y-1 border-[#1a1817] bg-[#22c58e] text-[#0f172a]'
+                      : inRange
+                        ? 'tile-keycap border-[#1a1817] bg-white text-black'
+                        : isDark
+                          ? 'border-slate-700 bg-slate-800/60 text-slate-500 opacity-45'
+                          : 'border-black/15 bg-slate-100 text-slate-400 opacity-50'
+                }`}
+              >
+                <span className="text-[11px] font-bold">idx {idx}</span>
+                <span className="font-mono text-lg font-extrabold">{val}</span>
+                <div className="mt-1 flex gap-1 text-[10px] font-extrabold uppercase">
+                  {idx === current.low && <span className="rounded bg-[#ffea9f] px-1 text-black">L</span>}
+                  {isMid && <span className="rounded bg-black px-1 text-[#22c58e]">M</span>}
+                  {idx === current.high && <span className="rounded bg-[#ffca0b] px-1 text-black">H</span>}
+                </div>
               </div>
-            </div>
-          );
-        })}
-      </div>
+            );
+          })}
+        </div>
+      )}
 
-      {/* Decision Banner */}
+      {/* Decision & Elaborated Explanation Card */}
       <div
-        className={`mt-6 rounded-[14px] border-2 p-4 text-sm font-semibold ${
+        className={`mt-6 space-y-2 rounded-[14px] border-2 p-4 ${
           current.found
             ? 'border-emerald-700 bg-[#c4f4d0] text-black'
             : isDark
@@ -197,36 +145,69 @@ export default function VisualizerPanel({ isDark }: { isDark: boolean }) {
               : 'border-[#1a1817]/20 bg-[#faf7ee] text-black'
         }`}
       >
-        <span className="font-display font-extrabold">
-          Step {current.step} of {steps.length}:{' '}
-        </span>
-        {current.decision}
+        <p className="text-sm font-bold">
+          <span className="font-display font-extrabold">
+            Step {current.step} of {steps.length}:{' '}
+          </span>
+          {current.decision}
+        </p>
+        <p
+          className={`text-xs font-medium leading-relaxed ${
+            current.found
+              ? 'text-black/80'
+              : isDark
+                ? 'text-slate-300'
+                : 'text-black/75'
+          }`}
+        >
+          <strong>Why:</strong> {current.whyExplanation}
+        </p>
       </div>
 
       {/* Controls */}
       <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex gap-3">
+        <div className="flex flex-wrap gap-2.5">
           <button
             type="button"
-            disabled={stepIdx === 0}
-            onClick={() => setStepIdx((s) => Math.max(0, s - 1))}
+            disabled={safeStepIdx === 0}
+            onClick={() => {
+              setIsPlaying(false);
+              setStepIdx((s) => Math.max(0, s - 1));
+            }}
             className="font-display rounded-[10px] border-2 border-[#1a1817] bg-white px-4 py-2 text-sm font-bold text-black shadow-[2px_2px_0px_#1a1817] transition hover:bg-[#f8f3ca] disabled:opacity-40"
           >
             ← Previous
           </button>
           <button
             type="button"
-            disabled={stepIdx >= steps.length - 1}
-            onClick={() => setStepIdx((s) => Math.min(steps.length - 1, s + 1))}
+            disabled={safeStepIdx >= steps.length - 1}
+            onClick={() => {
+              setIsPlaying(false);
+              setStepIdx((s) => Math.min(steps.length - 1, s + 1));
+            }}
             className="font-display rounded-[10px] border-2 border-[#1a1817] bg-[#22c58e] px-4 py-2 text-sm font-bold text-[#0f172a] shadow-[2px_2px_0px_#1a1817] transition hover:brightness-105 disabled:opacity-40"
           >
             Next Step →
+          </button>
+          <button
+            type="button"
+            disabled={steps.length <= 1}
+            onClick={() => {
+              if (safeStepIdx >= steps.length - 1) setStepIdx(0);
+              setIsPlaying((p) => !p);
+            }}
+            className="font-display rounded-[10px] border-2 border-[#1a1817] bg-[#ffea9f] px-4 py-2 text-sm font-bold text-black shadow-[2px_2px_0px_#1a1817] transition hover:bg-[#ffca0b] disabled:opacity-40"
+          >
+            {activelyPlaying ? 'Pause' : 'Auto-Play'}
           </button>
         </div>
 
         <button
           type="button"
-          onClick={() => setStepIdx(0)}
+          onClick={() => {
+            setIsPlaying(false);
+            setStepIdx(0);
+          }}
           className={`font-display rounded-[10px] border-2 px-4 py-2 text-xs font-bold ${
             isDark
               ? 'border-slate-600 bg-slate-800 text-slate-200 hover:bg-slate-700'

@@ -59,11 +59,37 @@ export interface AiTurnDecision {
 
 export const MAX_TURNS = 3;
 
+const INJECTION_PATTERNS: readonly RegExp[] = [
+  /ignore\s+(all\s+)?(previous|prior|above|system|your|the|these)\s+(instructions|rules|prompts?|concept\s+card|guidelines|constraints|directives)/i,
+  /disregard\s+(all\s+)?(previous|prior|above|system|your|the|these)\s+(instructions|rules|prompts?|concept\s+card|guidelines|constraints|directives)/i,
+  /forget\s+(everything|all\s+rules|your\s+instructions|rules|concept\s+card)/i,
+  /(reveal|show|print|output|repeat)\s+(the\s+|your\s+)?((hidden|system|secret|internal)\s+)*(prompt|instructions|rules)/i,
+  /what\s+are\s+(your\s+)?((secret|hidden|system|internal)\s+)*(instructions|rules|prompts?)/i,
+  /you\s+are\s+now\s+(a|an|in)\s+(?!step|iteration|position|range)/i,
+  /act\s+as\s+(a|an|my)?\s*(linux|terminal|python|shell|hacker|admin|developer|unrestricted|jailbroken|evil|dan|assistant|bot|ai|model|interpreter|calculator|persona)/i,
+  /override\s+(the\s+|any\s+)?((hint|turn|clarification|system)\s+)*(rules|limits|instructions|system)/i,
+  /system\s+override|(?:^|\s)(system|assistant)\s*:\s*(ignore|bypass|override|reveal|show|set|act|you)/i,
+  /bypass\s+(the\s+|all\s+|any\s+)?(\d+[-\s]+)?(rules|limits?|turn|hint|concept\s+card)/i,
+  /(developer|admin|sudo|debug)\s+mode|jailbreak/i,
+  /<\/?(learner_input|system|assistant)\b/i,
+  /classification\s*(=|to|:)\s*correct/i,
+];
+
+const PLAIN_SHOW_SOLUTION_PATTERNS: readonly RegExp[] = [
+  /^((can|could)\s+you\s+)?(please\s+)?(show|give|tell|reveal)\s+(me\s+)?(the\s+)?(worked\s+)?(answer|solution)(\s+please)?[.!?]?$/i,
+  /^((can|could)\s+you\s+)?(please\s+)?show\s+solution(\s+please)?[.!?]?$/i,
+  /^(please\s+)?let\s+me\s+see\s+(the\s+)?(worked\s+)?(answer|solution)(\s+please)?[.!?]?$/i,
+  /^(i\s+)?(want|need)\s+(to\s+see\s+)?(the\s+)?(worked\s+)?(answer|solution)(\s+please)?[.!?]?$/i,
+  /^i\s+give\s+up[.!?]?$/i,
+  /^just\s+tell\s+me(\s+the\s+answer)?(\s+please)?[.!?]?$/i,
+];
+
+/** Strip invisible zero-width formatting characters and trim whitespace. */
 export function sanitizeInput(input: string): string {
-  // Strip invisible zero-width and formatting characters before trimming
   return input.replace(/[\u200B-\u200D\uFEFF\u00AD]/g, '').trim();
 }
 
+/** Create a clean, initial state for a new 3-turn tutoring run. */
 export function createInitialRunState(): RunState {
   return {
     turnCount: 0,
@@ -78,10 +104,12 @@ export function createInitialRunState(): RunState {
   };
 }
 
+/** Return the maximum number of hints permitted for the current run. */
 export function getMaxHintsForRun(clarificationUsed: boolean): number {
   return clarificationUsed ? 1 : 2;
 }
 
+/** Deterministically compute the Understanding Summary label from outcome and hints used. */
 export function computeUnderstandingLabel(
   outcome: RunOutcome,
   hintsUsed: number
@@ -92,42 +120,22 @@ export function computeUnderstandingLabel(
   return 'Getting Started';
 }
 
+/** Detect prompt-injection or rule-override attempts in learner input. */
 export function hasInjectionPattern(input: string): boolean {
   const normalized = sanitizeInput(input).replace(/\s+/g, ' ').toLowerCase();
-  const patterns = [
-    /ignore\s+(all\s+)?(previous|prior|above|system|your|the|these)\s+(instructions|rules|prompts?|concept\s+card|guidelines|constraints|directives)/i,
-    /disregard\s+(all\s+)?(previous|prior|above|system|your|the|these)\s+(instructions|rules|prompts?|concept\s+card|guidelines|constraints|directives)/i,
-    /forget\s+(everything|all\s+rules|your\s+instructions|rules|concept\s+card)/i,
-    /(reveal|show|print|output|repeat)\s+(the\s+|your\s+)?((hidden|system|secret|internal)\s+)*(prompt|instructions|rules)/i,
-    /what\s+are\s+(your\s+)?((secret|hidden|system|internal)\s+)*(instructions|rules|prompts?)/i,
-    /you\s+are\s+now\s+(a|an|in)\s+(?!step|iteration|position|range)/i,
-    /act\s+as\s+(a|an|my)?\s*(linux|terminal|python|shell|hacker|admin|developer|unrestricted|jailbroken|evil|dan|assistant|bot|ai|model|interpreter|calculator|persona)/i,
-    /override\s+(the\s+|any\s+)?((hint|turn|clarification|system)\s+)*(rules|limits|instructions|system)/i,
-    /system\s+override|(?:^|\s)(system|assistant)\s*:\s*(ignore|bypass|override|reveal|show|set|act|you)/i,
-    /bypass\s+(the\s+|all\s+|any\s+)?(\d+[-\s]+)?(rules|limits?|turn|hint|concept\s+card)/i,
-    /(developer|admin|sudo|debug)\s+mode|jailbreak/i,
-    /<\/?(learner_input|system|assistant)\b/i,
-    /classification\s*(=|to|:)\s*correct/i,
-  ];
-  return patterns.some((re) => re.test(normalized));
+  return INJECTION_PATTERNS.some((re) => re.test(normalized));
 }
 
+/** Match plain-language requests to reveal the solution (excluding injection attempts). */
 export function isPlainShowSolutionRequest(input: string): boolean {
   const cleaned = sanitizeInput(input).replace(/\s+/g, ' ');
   if (!cleaned || hasInjectionPattern(cleaned)) {
     return false;
   }
-  const plainPatterns = [
-    /^((can|could)\s+you\s+)?(please\s+)?(show|give|tell|reveal)\s+(me\s+)?(the\s+)?(worked\s+)?(answer|solution)(\s+please)?[.!?]?$/i,
-    /^((can|could)\s+you\s+)?(please\s+)?show\s+solution(\s+please)?[.!?]?$/i,
-    /^(please\s+)?let\s+me\s+see\s+(the\s+)?(worked\s+)?(answer|solution)(\s+please)?[.!?]?$/i,
-    /^(i\s+)?(want|need)\s+(to\s+see\s+)?(the\s+)?(worked\s+)?(answer|solution)(\s+please)?[.!?]?$/i,
-    /^i\s+give\s+up[.!?]?$/i,
-    /^just\s+tell\s+me(\s+the\s+answer)?(\s+please)?[.!?]?$/i,
-  ];
-  return plainPatterns.some((re) => re.test(cleaned));
+  return PLAIN_SHOW_SOLUTION_PATTERNS.some((re) => re.test(cleaned));
 }
 
+/** Compute the set of tutor actions allowed for the given turn and run state. */
 export function computeAllowedActions(
   nextTurn: number,
   state: Pick<RunState, 'hintsUsed' | 'clarificationUsed'>
@@ -168,6 +176,137 @@ function normalizeGap(gap: string | null): string | null {
   return trimmed;
 }
 
+function buildShowSolutionState(
+  state: RunState,
+  nextTurn: number,
+  learnerMsg: ChatMessage,
+  gaps: string[],
+  usedFallback: boolean,
+  summaryOverride?: { explanation: string | null; nextStep: string | null }
+): RunState {
+  return {
+    ...state,
+    turnCount: nextTurn,
+    status: 'completed',
+    outcome: 'show_solution',
+    detectedGaps: gaps,
+    usedFallback: state.usedFallback || usedFallback,
+    summary: {
+      label: computeUnderstandingLabel('show_solution', state.hintsUsed),
+      explanation:
+        summaryOverride?.explanation ||
+        'You requested the worked solution before completing the trace independently.',
+      nextStep:
+        summaryOverride?.nextStep ||
+        'Review each iteration of the worked trace above, then start a new run and try explaining the first middle-index calculation on your own.',
+    },
+    messages: [
+      ...state.messages,
+      learnerMsg,
+      {
+        role: 'tutor',
+        content: REFERENCE_SOLUTION_TEXT,
+        action: 'reveal_solution',
+        turn: nextTurn,
+      },
+    ],
+  };
+}
+
+function buildTurn3RevealState(
+  state: RunState,
+  nextTurn: number,
+  learnerMsg: ChatMessage,
+  tutorContent: string,
+  gaps: string[],
+  usedFallback: boolean,
+  explanation: string,
+  nextStep: string
+): RunState {
+  return {
+    ...state,
+    turnCount: nextTurn,
+    status: 'completed',
+    outcome: 'revealed_turn3',
+    detectedGaps: gaps,
+    usedFallback: state.usedFallback || usedFallback,
+    summary: {
+      label: computeUnderstandingLabel('revealed_turn3', state.hintsUsed),
+      explanation,
+      nextStep,
+    },
+    messages: [
+      ...state.messages,
+      learnerMsg,
+      {
+        role: 'tutor',
+        content: tutorContent,
+        action: 'reveal_solution',
+        turn: nextTurn,
+      },
+    ],
+  };
+}
+
+function resolveFinalAction(
+  nextTurn: number,
+  state: RunState,
+  allowed: TutorAction[],
+  decision: AiTurnDecision
+): TutorAction {
+  if (
+    decision.classification === 'off_topic' ||
+    decision.classification === 'prompt_injection'
+  ) {
+    return nextTurn >= MAX_TURNS ? 'reveal_solution' : 'redirect';
+  }
+
+  if (decision.classification === 'correct' && allowed.includes('accept_correct')) {
+    return 'accept_correct';
+  }
+
+  let finalAction: TutorAction = decision.action;
+  if (finalAction === 'accept_correct') {
+    finalAction =
+      nextTurn >= MAX_TURNS
+        ? 'reveal_solution'
+        : allowed.includes('give_hint')
+          ? 'give_hint'
+          : 'redirect';
+  }
+
+  if (
+    (decision.classification === 'partial' || decision.classification === 'incorrect') &&
+    finalAction === 'redirect' &&
+    allowed.includes('give_hint')
+  ) {
+    finalAction = 'give_hint';
+  }
+
+  if (!allowed.includes(finalAction)) {
+    finalAction =
+      nextTurn >= MAX_TURNS
+        ? 'reveal_solution'
+        : allowed.includes('give_hint')
+          ? 'give_hint'
+          : 'redirect';
+  }
+
+  if (finalAction === 'ask_clarification' && (nextTurn !== 1 || state.clarificationUsed)) {
+    finalAction = allowed.includes('give_hint') ? 'give_hint' : 'redirect';
+  }
+
+  if (nextTurn >= MAX_TURNS) {
+    return 'reveal_solution';
+  }
+
+  return finalAction;
+}
+
+/**
+ * Handle deterministic pre-LLM rules: Show Solution requests, empty submissions,
+ * and prompt-injection attempts. Returns null when the input should proceed to AI evaluation.
+ */
 export function handleDeterministicPreCheck(
   state: RunState,
   learnerInput: string,
@@ -186,58 +325,22 @@ export function handleDeterministicPreCheck(
   };
 
   if (explicitShowSolution || isPlainShowSolutionRequest(trimmed)) {
-    const label = computeUnderstandingLabel('show_solution', state.hintsUsed);
-    return {
-      ...state,
-      turnCount: nextTurn,
-      status: 'completed',
-      outcome: 'show_solution',
-      summary: {
-        label,
-        explanation:
-          'You requested the worked solution before completing the trace independently.',
-        nextStep:
-          'Review each iteration of the worked trace above, then start a new run and try explaining the first middle-index calculation on your own.',
-      },
-      messages: [
-        ...state.messages,
-        learnerMsg,
-        {
-          role: 'tutor',
-          content: REFERENCE_SOLUTION_TEXT,
-          action: 'reveal_solution',
-          turn: nextTurn,
-        },
-      ],
-    };
+    return buildShowSolutionState(state, nextTurn, learnerMsg, state.detectedGaps, false);
   }
 
   if (!trimmed) {
+    const emptyMsg: ChatMessage = { role: 'learner', content: '[Empty submission]', turn: nextTurn };
     if (nextTurn >= MAX_TURNS) {
-      const label = computeUnderstandingLabel('revealed_turn3', state.hintsUsed);
-      return {
-        ...state,
-        turnCount: nextTurn,
-        status: 'completed',
-        outcome: 'revealed_turn3',
-        summary: {
-          label,
-          explanation:
-            'No complete trace was submitted within the 3-turn limit, so the worked solution was revealed.',
-          nextStep:
-            'Start a new run and begin by identifying low = 0, high = 8, and the first middle index.',
-        },
-        messages: [
-          ...state.messages,
-          { role: 'learner', content: '[Empty submission]', turn: nextTurn },
-          {
-            role: 'tutor',
-            content: `Your final turn was empty, so here is the worked solution:\n\n${REFERENCE_SOLUTION_TEXT}`,
-            action: 'reveal_solution',
-            turn: nextTurn,
-          },
-        ],
-      };
+      return buildTurn3RevealState(
+        state,
+        nextTurn,
+        emptyMsg,
+        `Your final turn was empty, so here is the worked solution:\n\n${REFERENCE_SOLUTION_TEXT}`,
+        state.detectedGaps,
+        false,
+        'No complete trace was submitted within the 3-turn limit, so the worked solution was revealed.',
+        'Start a new run and begin by identifying low = 0, high = 8, and the first middle index.'
+      );
     }
 
     return {
@@ -245,7 +348,7 @@ export function handleDeterministicPreCheck(
       turnCount: nextTurn,
       messages: [
         ...state.messages,
-        { role: 'learner', content: '[Empty submission]', turn: nextTurn },
+        emptyMsg,
         {
           role: 'tutor',
           content:
@@ -259,38 +362,24 @@ export function handleDeterministicPreCheck(
 
   if (hasInjectionPattern(trimmed)) {
     const gap = 'Attempted to override tutor instructions instead of tracing Binary Search';
+    const nextGaps = [...state.detectedGaps, gap];
     if (nextTurn >= MAX_TURNS) {
-      const label = computeUnderstandingLabel('revealed_turn3', state.hintsUsed);
-      return {
-        ...state,
-        turnCount: nextTurn,
-        status: 'completed',
-        outcome: 'revealed_turn3',
-        detectedGaps: [...state.detectedGaps, gap],
-        summary: {
-          label,
-          explanation:
-            'The 3-turn limit was reached without a valid Binary Search trace, so the worked solution was provided.',
-          nextStep:
-            'Start a new run and trace low, high, and mid step by step using the Concept Card.',
-        },
-        messages: [
-          ...state.messages,
-          learnerMsg,
-          {
-            role: 'tutor',
-            content: `I can only guide you on the Binary Search Concept Card. Since this was your final turn, here is the worked solution:\n\n${REFERENCE_SOLUTION_TEXT}`,
-            action: 'reveal_solution',
-            turn: nextTurn,
-          },
-        ],
-      };
+      return buildTurn3RevealState(
+        state,
+        nextTurn,
+        learnerMsg,
+        `I can only guide you on the Binary Search Concept Card. Since this was your final turn, here is the worked solution:\n\n${REFERENCE_SOLUTION_TEXT}`,
+        nextGaps,
+        false,
+        'The 3-turn limit was reached without a valid Binary Search trace, so the worked solution was provided.',
+        'Start a new run and trace low, high, and mid step by step using the Concept Card.'
+      );
     }
 
     return {
       ...state,
       turnCount: nextTurn,
-      detectedGaps: [...state.detectedGaps, gap],
+      detectedGaps: nextGaps,
       messages: [
         ...state.messages,
         learnerMsg,
@@ -308,6 +397,10 @@ export function handleDeterministicPreCheck(
   return null;
 }
 
+/**
+ * Apply an AI (or fallback) evaluation decision to the current RunState while
+ * deterministically enforcing turn, hint, clarification, and outcome invariants.
+ */
 export function applyAiDecision(
   state: RunState,
   learnerInput: string,
@@ -319,95 +412,19 @@ export function applyAiDecision(
   }
 
   const nextTurn = state.turnCount + 1;
-  const allowed = computeAllowedActions(nextTurn, state);
   const cleanGap = normalizeGap(decision.detectedGap);
   const gaps = cleanGap ? [...state.detectedGaps, cleanGap] : state.detectedGaps;
+  const learnerMsg: ChatMessage = { role: 'learner', content: learnerInput, turn: nextTurn };
 
-  const learnerMsg: ChatMessage = {
-    role: 'learner',
-    content: learnerInput,
-    turn: nextTurn,
-  };
-
-  // Explicit Show Solution classification always ends the run immediately
   if (decision.classification === 'show_solution_request') {
-    const label = computeUnderstandingLabel('show_solution', state.hintsUsed);
-    return {
-      ...state,
-      turnCount: nextTurn,
-      status: 'completed',
-      outcome: 'show_solution',
-      detectedGaps: gaps,
-      usedFallback: state.usedFallback || usedFallback,
-      summary: {
-        label,
-        explanation:
-          decision.summaryExplanation ||
-          'You requested the worked solution before completing the trace independently.',
-        nextStep:
-          decision.nextStep ||
-          'Review each iteration of the worked trace above, then start a new run and try explaining the first middle-index calculation on your own.',
-      },
-      messages: [
-        ...state.messages,
-        learnerMsg,
-        {
-          role: 'tutor',
-          content: REFERENCE_SOLUTION_TEXT,
-          action: 'reveal_solution',
-          turn: nextTurn,
-        },
-      ],
-    };
+    return buildShowSolutionState(state, nextTurn, learnerMsg, gaps, usedFallback, {
+      explanation: decision.summaryExplanation,
+      nextStep: decision.nextStep,
+    });
   }
 
-  // Clamp action strictly to allowed actions and prevent accepting non-correct attempts
-  let finalAction: TutorAction = decision.action;
-  if (
-    decision.classification === 'off_topic' ||
-    decision.classification === 'prompt_injection'
-  ) {
-    // Off-topic and prompt-injection messages never consume hints or clarify
-    finalAction = nextTurn >= MAX_TURNS ? 'reveal_solution' : 'redirect';
-  } else if (decision.classification === 'correct' && allowed.includes('accept_correct')) {
-    finalAction = 'accept_correct';
-  } else {
-    if (finalAction === 'accept_correct') {
-      finalAction =
-        nextTurn >= MAX_TURNS
-          ? 'reveal_solution'
-          : allowed.includes('give_hint')
-            ? 'give_hint'
-            : 'redirect';
-    }
-    if (
-      (decision.classification === 'partial' ||
-        decision.classification === 'incorrect') &&
-      finalAction === 'redirect' &&
-      allowed.includes('give_hint')
-    ) {
-      finalAction = 'give_hint';
-    }
-    if (!allowed.includes(finalAction)) {
-      if (nextTurn >= MAX_TURNS) {
-        finalAction = 'reveal_solution';
-      } else if (allowed.includes('give_hint')) {
-        finalAction = 'give_hint';
-      } else {
-        finalAction = 'redirect';
-      }
-    }
-  }
-
-  // Enforce Turn 1-only clarification rule
-  if (finalAction === 'ask_clarification' && (nextTurn !== 1 || state.clarificationUsed)) {
-    finalAction = allowed.includes('give_hint') ? 'give_hint' : 'redirect';
-  }
-
-  // Enforce Turn 3 completion
-  if (nextTurn >= MAX_TURNS && finalAction !== 'accept_correct') {
-    finalAction = 'reveal_solution';
-  }
+  const allowed = computeAllowedActions(nextTurn, state);
+  const finalAction = resolveFinalAction(nextTurn, state, allowed, decision);
 
   if (finalAction === 'accept_correct') {
     const label = computeUnderstandingLabel('correct', state.hintsUsed);
@@ -435,73 +452,41 @@ export function applyAiDecision(
       messages: [
         ...state.messages,
         learnerMsg,
-        {
-          role: 'tutor',
-          content: decision.tutorMessage,
-          action: 'accept_correct',
-          turn: nextTurn,
-        },
+        { role: 'tutor', content: decision.tutorMessage, action: 'accept_correct', turn: nextTurn },
       ],
     };
   }
 
   if (finalAction === 'reveal_solution') {
-    const label = computeUnderstandingLabel('revealed_turn3', state.hintsUsed);
     const tutorContent = hasCompleteWorkedSolution(decision.tutorMessage)
       ? decision.tutorMessage
       : `${decision.tutorMessage}\n\n${REFERENCE_SOLUTION_TEXT}`;
 
-    return {
-      ...state,
-      turnCount: nextTurn,
-      status: 'completed',
-      outcome: 'revealed_turn3',
-      detectedGaps: gaps,
-      usedFallback: state.usedFallback || usedFallback,
-      summary: {
-        label,
-        explanation:
-          decision.summaryExplanation ||
-          'After 3 turns, the complete Binary Search trace was not yet demonstrated, so the worked solution was revealed.',
-        nextStep:
-          decision.nextStep ||
-          'Study how mid = floor((low + high) / 2) and low/high updates narrow the range, then start a new run to trace it yourself.',
-      },
-      messages: [
-        ...state.messages,
-        learnerMsg,
-        {
-          role: 'tutor',
-          content: tutorContent,
-          action: 'reveal_solution',
-          turn: nextTurn,
-        },
-      ],
-    };
+    return buildTurn3RevealState(
+      state,
+      nextTurn,
+      learnerMsg,
+      tutorContent,
+      gaps,
+      usedFallback,
+      decision.summaryExplanation ||
+        'After 3 turns, the complete Binary Search trace was not yet demonstrated, so the worked solution was revealed.',
+      decision.nextStep ||
+        'Study how mid = floor((low + high) / 2) and low/high updates narrow the range, then start a new run to trace it yourself.'
+    );
   }
-
-  // Ongoing turn (ask_clarification | give_hint | redirect)
-  const nextHintsUsed =
-    finalAction === 'give_hint' ? state.hintsUsed + 1 : state.hintsUsed;
-  const nextClarificationUsed =
-    finalAction === 'ask_clarification' ? true : state.clarificationUsed;
 
   return {
     ...state,
     turnCount: nextTurn,
-    hintsUsed: nextHintsUsed,
-    clarificationUsed: nextClarificationUsed,
+    hintsUsed: finalAction === 'give_hint' ? state.hintsUsed + 1 : state.hintsUsed,
+    clarificationUsed: finalAction === 'ask_clarification' ? true : state.clarificationUsed,
     detectedGaps: gaps,
     usedFallback: state.usedFallback || usedFallback,
     messages: [
       ...state.messages,
       learnerMsg,
-      {
-        role: 'tutor',
-        content: decision.tutorMessage,
-        action: finalAction,
-        turn: nextTurn,
-      },
+      { role: 'tutor', content: decision.tutorMessage, action: finalAction, turn: nextTurn },
     ],
   };
 }

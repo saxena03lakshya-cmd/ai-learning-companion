@@ -5,32 +5,36 @@ import { useState } from 'react';
 const FAQS = [
   {
     q: 'Why does the tutor ask questions instead of giving the answer right away?',
-    a: 'This companion follows a "Teach, Don’t Tell" Socratic approach. Active reasoning helps you spot gaps in boundary updates and middle-index calculations before seeing the worked trace.',
+    a: 'This companion follows a "Teach, Don’t Tell" Socratic approach. Actively tracing low, high, and mid helps you spot misunderstandings in how half the array is discarded before seeing the reference answer.',
   },
   {
     q: 'How do the 3-turn, 2-hint, and 1-clarification limits work?',
-    a: 'Every run allows up to 3 learner turns. If you need a neutral clarifying question in Turn 1, it does not lower your score, and at most 1 hint can be given afterward. Without a clarification, up to 2 progressive hints are available.',
+    a: 'Every run allows up to 3 learner turns. In Turn 1, if essential details are missing, the tutor may ask 1 neutral clarifying question (containing zero clues), which does not lower your Understanding Level and caps hints for that run at 1. Without a clarification, up to 2 progressive hints may be given.',
   },
   {
     q: 'What do the three Understanding Summary labels mean?',
-    a: 'Demonstrated Understanding means you solved the trace before receiving any hint. Developing means you solved it after 1 or 2 hints. Getting Started means the worked solution was revealed (either via Show Solution or after Turn 3).',
+    a: 'Demonstrated Understanding means you solved the Binary Search trace correctly before receiving any hint. Developing means you solved it after 1 or 2 hints. Getting Started means the worked solution was revealed (either via Show Solution or automatically after Turn 3).',
   },
   {
     q: 'What happens if I send an empty, off-topic, or prompt-injection message?',
-    a: 'It consumes 1 learner turn and receives a brief redirect back to the Binary Search Concept Card, while consuming 0 hints and never overriding tutor rules.',
+    a: 'Every submitted message counts as 1 learner turn. Empty, off-topic, and injection-style attempts receive a brief redirect back to the Binary Search Concept Card, consume 0 hints, and never override tutor rules or reveal hidden prompts.',
+  },
+  {
+    q: 'Why are partial answers treated as incorrect for flow purposes?',
+    a: 'An answer is complete only when it includes initial low/high (0 and 8), the mid sequence (4, 6, 5) with elements (23, 38, 31), boundary updates (low = 5, high = 5), final index 5, and 3 middle elements inspected. Partial answers receive a targeted hint addressing only the missing part.',
   },
   {
     q: 'What is Fallback Mode?',
-    a: 'Generative AI (Gemini) powers the primary tutoring experience. Only if the AI provider is unavailable or rate-limited does the app switch to a clearly labelled deterministic fallback so your session never crashes.',
+    a: 'Generative AI (Gemini) powers the primary tutoring experience. Only if the AI provider is temporarily unavailable, unconfigured, or rate-limited does the app switch to a clearly labelled deterministic fallback so the session stays reliable.',
   },
-];
+] as const;
 
+/** Visual 3-turn Socratic flow overview and interactive FAQ accordion. */
 export default function FlowAndFaqPanel({ isDark }: { isDark: boolean }) {
   const [openFaq, setOpenFaq] = useState<number | null>(0);
 
   return (
     <div className="space-y-7">
-      {/* Problem & Tutoring Flow Architecture */}
       <div className="figma-card p-6 sm:p-8">
         <span className="font-display inline-block rounded-lg border border-black/15 bg-[#22c58e]/20 px-2.5 py-0.5 text-xs font-extrabold uppercase tracking-wider text-[#10b981]">
           Prescribed Interaction Flow
@@ -76,7 +80,7 @@ export default function FlowAndFaqPanel({ isDark }: { isDark: boolean }) {
             </h3>
             <ul className="mt-2 space-y-1.5 text-xs font-medium text-black/80">
               <li>• Correct → Summary (<strong>Developing</strong> or <strong>Demonstrated</strong>)</li>
-              <li>• Partial / Wrong → Auto-reveal worked solution + Summary (<strong>Getting Started</strong>)</li>
+              <li>• Partial / Wrong → Auto-reveal elaborated worked solution + Summary (<strong>Getting Started</strong>)</li>
             </ul>
           </div>
         </div>
@@ -92,7 +96,6 @@ export default function FlowAndFaqPanel({ isDark }: { isDark: boolean }) {
         </div>
       </div>
 
-      {/* FAQ Accordion */}
       <div className="figma-card p-6 sm:p-8">
         <span className="font-display inline-block rounded-lg border border-black/15 bg-[#ffea9f] px-2.5 py-0.5 text-xs font-extrabold uppercase tracking-wider text-black">
           Frequently Asked Questions
